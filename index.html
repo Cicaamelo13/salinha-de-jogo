@@ -185,7 +185,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     </div>
     <div class="bar">
       <button class="hot" id="share" hidden>Mostrar a tela do jogo</button>
-      <select id="qual" hidden aria-label="Qualidade da transmissão"><option value="720">720p (mais leve)</option><option value="1080">1080p</option></select>
+      <select id="qual" hidden aria-label="Qualidade da transmissão"><option value="1080">Nítida · 1080p</option><option value="720">Leve · 720p</option></select>
       <button id="play" hidden disabled>Modo jogar</button>
       <button id="cfgBtn" hidden>Configurar teclas</button>
       <button class="on" id="micBtn">Microfone ligado</button>
@@ -253,7 +253,12 @@ const cleanNome=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g
 const label=p=>'@'+p.at;
 let toastT=null;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},2200)}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]};
+const STUN=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
+let turnOk=false;
+async function getIce(){const url=String(window.SALINHA_TURN_URL||'').trim();if(!/^https:\/\//.test(url))return {iceServers:STUN};
+  try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);const r=await fetch(url,{signal:ctl.signal});clearTimeout(t);
+    const j=await r.json();const list=(Array.isArray(j)?j:[]).filter(x=>x&&(typeof x.urls==='string'||Array.isArray(x.urls))).slice(0,12);
+    turnOk=list.length>0;return {iceServers:STUN.concat(list)}}catch(e){return {iceServers:STUN}}}
 
 const DOM='@salinha-de-jogo.app';
 const FB=window.SALINHA_FIREBASE||null;
@@ -365,7 +370,8 @@ async function boot(errEl,btn){
   btn.disabled=true;errEl.textContent='';status('Conectando…','wait');
   const host=isHost();
   mic=(host&&estacao)?silent():await getMic();
-  peer=new Peer(PFX+prof.at+(host?'':'-'+Math.random().toString(36).slice(2,8)),{debug:1,config:ICE});
+  const ice=await getIce();
+  peer=new Peer(PFX+prof.at+(host?'':'-'+Math.random().toString(36).slice(2,8)),{debug:1,config:ice});
   peer.on('open',()=>{enterRoom();host?hostReady():knock()});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>{
@@ -444,19 +450,25 @@ $('#share').onclick=async()=>{
   const hq=$('#qual').value==='1080';
   try{screen=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:60},width:{ideal:hq?1920:1280},height:{ideal:hq?1080:720}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,restrictOwnAudio:true},systemAudio:'include',selfBrowserSurface:'exclude'})}
   catch(e){sys('Compartilhamento cancelado.');return}
-  const v=screen.getVideoTracks()[0];try{v.contentHint='motion'}catch(e){}
+  const v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
   v.onended=()=>stopScreen();
   if(!screen.getAudioTracks().length)sys('Dica: o som do jogo não veio. Escolha “Tela inteira” e marque “Compartilhar áudio do sistema”.');
   const el=$('#vid');el.srcObject=screen;el.muted=true;el.play().catch(()=>{});$('#idle').hidden=true;
   badge('Transmitindo pra sala');$('#share').textContent='Parar de mostrar';$('#share').className='on';
   for(const g of guests.values())sendScreenTo(g)};
-$('#qual').onchange=()=>{if(!screen)return;const hq=$('#qual').value==='1080',v=screen.getVideoTracks()[0];
+$('#qual').value=store.get('salinha-qualidade','1080')==='720'?'720':'1080';
+$('#qual').onchange=()=>{store.set('salinha-qualidade',$('#qual').value);if(!screen)return;const hq=$('#qual').value==='1080',v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
   v.applyConstraints({width:{ideal:hq?1920:1280},height:{ideal:hq?1080:720},frameRate:{ideal:30}}).catch(()=>{});for(const g of guests.values())sendScreenTo(g)};
+/* prefere H.264: no Windows ele costuma usar a placa de vídeo, que comprime melhor gastando menos o processador */
+function preferH264(sdp){try{const L=sdp.split('\r\n'),mi=L.findIndex(l=>l.startsWith('m=video'));if(mi<0)return sdp;
+  const h=L.filter(l=>/^a=rtpmap:\d+ H264\/90000/i.test(l)).map(l=>l.match(/^a=rtpmap:(\d+)/)[1]);if(!h.length)return sdp;
+  const parts=L[mi].split(' '),pts=parts.slice(3);L[mi]=parts.slice(0,3).concat(pts.filter(x=>h.includes(x)),pts.filter(x=>!h.includes(x))).join(' ');return L.join('\r\n')}catch(e){return sdp}}
 function sendScreenTo(g){
   if(g.scr)try{g.scr.close()}catch(e){}
-  const call=peer.call(g.id,screen,{metadata:{kind:'screen'}});g.scr=call;const pc=call.peerConnection,max=$('#qual').value==='1080'?6000000:3000000;
+  const hq=$('#qual').value==='1080';
+  const call=peer.call(g.id,screen,{metadata:{kind:'screen'},sdpTransform:preferH264});g.scr=call;const pc=call.peerConnection,max=hq?9000000:4500000;
   if(pc)pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState!=='connected')return;
-    for(const s of pc.getSenders()){if(!s.track||s.track.kind!=='video')continue;const p=s.getParameters();if(!p.encodings||!p.encodings.length)continue;p.encodings[0].maxBitrate=max;p.degradationPreference='maintain-framerate';s.setParameters(p).catch(()=>{})}})}
+    for(const s of pc.getSenders()){if(!s.track||s.track.kind!=='video')continue;const p=s.getParameters();if(!p.encodings||!p.encodings.length)continue;p.encodings[0].maxBitrate=max;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=1;p.degradationPreference=hq?'maintain-resolution':'balanced';s.setParameters(p).catch(()=>{})}})}
 function stopScreen(quiet){
   if(screen)screen.getTracks().forEach(t=>t.stop());screen=null;
   for(const g of guests.values()){if(g.scr)try{g.scr.close()}catch(e){}g.scr=null}bcast({t:'screen-off'});
@@ -466,10 +478,14 @@ function stopScreen(quiet){
 /* ---------- quem entra ---------- */
 function knock(){
   status('Chamando @'+partner.at+'…','wait');idle('Batendo na porta de @'+partner.at+'…');
-  const c=peer.connect(target,{reliable:true});
+  const c=peer.connect(target,{reliable:true});let resposta=false;
+  const demora=setTimeout(()=>{if(resposta||conn)return;status('Sem conexão','');
+    idle('Não consegui chegar na sala',turnOk?'A conexão entre as redes de vocês está bloqueada. Tentem outra rede (por exemplo, outro Wi-Fi) e entrem de novo.':'A sala está aberta, mas a rede bloqueou a conexão direta (comum em 4G/5G e em algumas operadoras). Teste no mesmo Wi-Fi, ou peça pra dona da Salinha ligar o servidor de retransmissão (TURN) no config.js.');
+    sys('A conexão não abriu. Veja a mensagem na tela.')},20000);
+  c.on('error',()=>{});
   c.on('open',async()=>{let token='';try{token=await auth.currentUser.getIdToken()}catch(e){}c.send({t:'hello',token,emo:prof.emo})});
   c.on('data',d=>{
-    if(!d||!d.t)return;
+    if(!d||!d.t)return;resposta=true;clearTimeout(demora);
     if(d.t==='wait'){status('Esperando @'+partner.at+' aceitar','wait');idle('Pedido enviado 💌','Esperando @'+partner.at+' aceitar você na sala.')}
     else if(d.t==='welcome'){conn=c;myAdmin=!!d.admin;partner={at:clean(d.at)||partner.at,emo:okEmo(d.emo),nome:cleanNome(d.nome)};
       status('Na sala de '+partner.emo+' @'+partner.at,'ok');sys(myAdmin?'Você entrou na sua sala como admin 👑':'Você entrou na sala de @'+partner.at+' 💕');
