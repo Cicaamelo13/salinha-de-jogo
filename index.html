@@ -141,6 +141,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
 <main class="page" id="inicio" hidden>
   <div class="card">
     <div class="who"><div class="av" id="iAv"></div><div><h2 id="iOi"></h2><p class="hint">O que este aparelho vai fazer agora?</p></div></div>
+    <p class="err" id="iAviso" hidden>⚠️ Não consegui carregar seus dados da nuvem (bonequinho, lista e teclas). Estou tentando de novo. Se não voltar, aperte F5 ou desative o bloqueador de anúncios neste site. Enquanto isso, nada é salvo, pra não apagar seus dados.</p>
     <div class="tabs"><button id="tSala" type="button">Abrir minha sala aqui</button><button id="tEntra" type="button">Entrar numa sala</button></div>
     <div id="fSala" hidden>
       <p class="hint">No computador ligado ao PS5.</p>
@@ -264,12 +265,12 @@ const DOM='@salinha-de-jogo.app';
 const FB=window.SALINHA_FIREBASE||null;
 const fbOk=!!(FB&&FB.apiKey&&!/COLE/i.test(FB.apiKey)&&window.firebase);
 let auth=null,db=null,user=null;
-if(fbOk){try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore()}catch(e){console.error(e)}}
+if(fbOk){try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}}catch(e){console.error(e)}}
 
 let prof=null,allowed=[],estacao=false,funcao=store.get('salinha-funcao','entra'),hosting=false;
 let peer=null,mic=null,micReal=false,screen=null,ws=null,wsTimer=null;
 /* dona (computador da sala) */
-const guests=new Map(),pends=new Map();let ctrlId=null;
+const guests=new Map(),pends=new Map(),aceitos=new Set();let ctrlId=null;
 /* quem entra */
 let kicked=false,conn=null,target='',partner={at:'',emo:'🎮'},myAdmin=false,people=[],reqs=[];const vcalls=new Map();
 let carro=false,ctrlOn=false,playing=false,mTimer=null,mAcc={x:0,y:0};const held=new Set();
@@ -278,7 +279,7 @@ const isHost=()=>hosting,amAdmin=()=>isHost()||myAdmin;
 
 /* ---------- nuvem ---------- */
 let saveT=null,pendSave={};
-function nuvem(patch){Object.assign(pendSave,patch);clearTimeout(saveT);saveT=setTimeout(()=>{const p=pendSave;pendSave={};
+function nuvem(patch){if(!nuvemOk){toast('Sem conexão com a nuvem: não deu pra salvar agora');return}Object.assign(pendSave,patch);clearTimeout(saveT);saveT=setTimeout(()=>{const p=pendSave;pendSave={};
   if(db&&user)db.collection('usuarios').doc(user.uid).set(Object.assign({atualizado:Date.now()},p),{merge:true}).catch(()=>toast('Não consegui salvar na nuvem'))},500)}
 
 /* ---------- telas ---------- */
@@ -311,16 +312,24 @@ $('#cGo').onclick=async()=>{
     $('#cSenha').value='';$('#cSenha2').value=''}
   catch(e){novaConta=null;er(msgErro(e))}finally{$('#cGo').disabled=!fbOk}};
 $('#cSenha').addEventListener('keydown',e=>{if(e.key==='Enter'&&modoConta==='entrar')$('#cGo').click()});
-if(auth)auth.onAuthStateChanged(async u=>{
-  user=u;if(!u){prof=null;show('conta');paintConta();status('Desconectado','');return}
+let nuvemOk=false,leT=null;
+function aplicar(at,snap){const d=snap.exists?snap.data():{};
+  const nova=!snap.exists&&novaConta&&novaConta.at===at?novaConta:null;novaConta=null;
+  prof={at,emo:okEmo(nova?nova.emo:d.emo)};allowed=Array.isArray(d.lista)?d.lista.map(clean).filter(x=>x&&x!==at).slice(0,30):[];estacao=!!d.estacao;
+  if(d.dona)store.set('salinha-dona',clean(d.dona));
+  if(d.teclas&&typeof d.teclas==='object'){store.set('salinha-teclas',d.teclas);cfg=loadCfg();renderCola()}
+  nuvemOk=true;if(!snap.exists)nuvem({at,emo:prof.emo,lista:[],estacao:false,criado:Date.now()})}
+function lerNuvem(uid){return Promise.race([db.collection('usuarios').doc(uid).get(),new Promise((_,no)=>setTimeout(()=>no(new Error('demorou')),9000))])}
+async function carregar(u,tentativa){
   const at=clean((u.email||'').split('@')[0]);
-  try{const snap=await db.collection('usuarios').doc(u.uid).get(),d=snap.exists?snap.data():{};
-    const nova=!snap.exists&&novaConta&&novaConta.at===at?novaConta:null;novaConta=null;
-    prof={at,emo:okEmo(nova?nova.emo:d.emo)};allowed=Array.isArray(d.lista)?d.lista.map(clean).filter(x=>x&&x!==at).slice(0,30):[];estacao=!!d.estacao;
-    if(d.dona)store.set('salinha-dona',clean(d.dona));
-    if(d.teclas&&typeof d.teclas==='object'){store.set('salinha-teclas',d.teclas);cfg=loadCfg();renderCola()}
-    if(!snap.exists)nuvem({at,emo:prof.emo,lista:[],estacao:false,criado:Date.now()})}
-  catch(e){prof={at,emo:'🎮'};toast('Não consegui ler seus dados da nuvem')}
+  try{const snap=await lerNuvem(u.uid);if(user!==u)return false;aplicar(at,snap);$('#iAviso').hidden=true;return true}
+  catch(e){if(user!==u)return false;if(tentativa<3){await new Promise(r=>setTimeout(r,2000));return carregar(u,tentativa+1)}return false}}
+if(auth)auth.onAuthStateChanged(async u=>{
+  user=u;nuvemOk=false;clearTimeout(leT);if(!u){prof=null;show('conta');paintConta();status('Desconectado','');return}
+  const at=clean((u.email||'').split('@')[0]);status('Carregando sua conta…','wait');
+  const ok=await carregar(u,1);if(user!==u)return;
+  if(!ok){prof={at,emo:'🎮'};$('#iAviso').hidden=false;
+    const deNovo=async()=>{if(user!==u||nuvemOk)return;if(await carregar(u,3)){renderInicio();paintMe();toast('Seus dados chegaram ✓')}else leT=setTimeout(deNovo,10000)};leT=setTimeout(deNovo,10000)}
   start()});
 else{show('conta');paintConta()}
 
@@ -332,7 +341,7 @@ function paintPf(){$('#pfEmos').innerHTML=EMOS.map(e=>`<button type="button" dat
 $('#pfEmos').onclick=e=>{const b=e.target.closest('button');if(!b)return;pfEmo=b.dataset.e;paintPf()};
 $('#pfClose').onclick=()=>{$('#perfBox').hidden=true};
 $('#perfBox').addEventListener('mousedown',e=>{if(e.target===$('#perfBox'))$('#perfBox').hidden=true});
-$('#pfSave').onclick=()=>{prof={at:prof.at,emo:okEmo(pfEmo)};nuvem({emo:prof.emo});paintMe();$('#perfBox').hidden=true;
+$('#pfSave').onclick=()=>{if(!nuvemOk)return toast('Espere seus dados carregarem pra trocar o bonequinho');prof={at:prof.at,emo:okEmo(pfEmo)};nuvem({emo:prof.emo});paintMe();$('#perfBox').hidden=true;
   if($('#sala').style.display==='grid'){if(isHost())syncAll();else send({t:'perfil',emo:prof.emo})}else renderInicio();toast('Perfil salvo ✓')};
 $('#pfLogout').onclick=()=>{$('#perfBox').hidden=true;if($('#sala').style.display==='grid'){try{sessionStorage.setItem('salinha-sair-conta','1')}catch(e){}$('#sair').click()}else if(auth)auth.signOut()};
 
@@ -345,11 +354,11 @@ function renderInicio(){$('#iAv').textContent=prof.emo;$('#iOi').textContent='Oi
   $('#gHost').value=store.get('salinha-dona','');$('#gErr').textContent=''}
 $('#tSala').onclick=()=>{funcao='sala';store.set('salinha-funcao',funcao);renderInicio()};
 $('#tEntra').onclick=()=>{funcao='entra';store.set('salinha-funcao',funcao);renderInicio()};
-$('#aAdd').onclick=()=>{const a=clean($('#aNew').value);if(!a)return;if(a===prof.at)return $('#aErr').textContent='Você não precisa se adicionar: com o seu @ você já entra direto.';
+$('#aAdd').onclick=()=>{if(!nuvemOk)return toast('Espere seus dados carregarem pra mexer na lista');const a=clean($('#aNew').value);if(!a)return;if(a===prof.at)return $('#aErr').textContent='Você não precisa se adicionar: com o seu @ você já entra direto.';
   if(!allowed.includes(a))allowed.push(a);nuvem({lista:allowed});$('#aNew').value='';renderInicio()};
 $('#aNew').addEventListener('keydown',e=>{if(e.key==='Enter')$('#aAdd').click()});
-$('#aList').onclick=e=>{const b=e.target.closest('button');if(!b)return;allowed.splice(+b.dataset.i,1);nuvem({lista:allowed});renderInicio()};
-$('#aEst').onchange=e=>{estacao=e.target.checked;nuvem({estacao})};
+$('#aList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!nuvemOk)return toast('Espere seus dados carregarem pra mexer na lista');allowed.splice(+b.dataset.i,1);nuvem({lista:allowed});renderInicio()};
+$('#aEst').onchange=e=>{if(!nuvemOk){e.target.checked=estacao;return toast('Espere seus dados carregarem')}estacao=e.target.checked;nuvem({estacao})};
 $('#aOpen').onclick=()=>{hosting=true;boot($('#aErr'),$('#aOpen'))};
 $('#gGo').onclick=()=>{const h=clean($('#gHost').value);if(!h)return $('#gErr').textContent='Escreva o @ da dona da sala.';if(peer)return;
   store.set('salinha-dona',h);nuvem({dona:h});hosting=false;target=PFX+h;partner={at:h,emo:'🎮'};boot($('#gErr'),$('#gGo'))};
@@ -372,12 +381,13 @@ async function boot(errEl,btn){
   mic=(host&&estacao)?silent():await getMic();
   const ice=await getIce();
   peer=new Peer(PFX+prof.at+(host?'':'-'+Math.random().toString(36).slice(2,8)),{debug:1,config:ice});
-  peer.on('open',()=>{if(host){enterRoom();hostReady()}else knock(errEl,btn)});
+  peer.on('open',()=>{boot.tent=0;if(host){enterRoom();hostReady()}else knock(errEl,btn)});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>{
     const t={'unavailable-id':'Sua sala já está aberta em outra aba ou computador. Feche a outra e tente de novo.','peer-unavailable':'A sala de @'+partner.at+' não está aberta. Peça pra ela clicar em “Abrir a sala”.','network':'Sem conexão com o servidor. Confira a internet.','browser-incompatible':'Esse navegador não serve. Use o Chrome ou o Edge.'}[e.type]||'Deu um probleminha na conexão ('+e.type+').';
     if($('#sala').style.display==='grid'){if(e.type==='peer-unavailable'&&!conn){status('Sala fechada','');idle('A sala não está aberta','Clique em Sair e tente de novo quando ela abrir.');sys(t)}else if(e.type!=='peer-unavailable')sys(t)}
-    else{const fechada=e.type==='peer-unavailable';desfaz();btn.disabled=false;
+    else if(e.type==='unavailable-id'&&host&&(boot.tent=(boot.tent||0)+1)<=6){desfaz();errEl.textContent='⏳ Fechando a sala antiga… tentando de novo ('+boot.tent+'/6)';status('Reabrindo a sala…','wait');setTimeout(()=>boot(errEl,btn),5000)}
+    else{const fechada=e.type==='peer-unavailable';desfaz();btn.disabled=false;boot.tent=0;
       errEl.textContent=fechada?'🔒 A sala de @'+partner.at+' ainda não foi aberta. Espere ela abrir pra entrar.':t;status(fechada?'Sala fechada':'Desconectado','')}});
   peer.on('call',call=>{
     const k=call.metadata&&call.metadata.kind;
@@ -408,26 +418,34 @@ function hostReady(){
       verificar(d.token).then(at=>{
         if(!c.open)return;if(!at)return refuse(c,'Não consegui confirmar a sua conta. Saia da conta, entre de novo e tente outra vez.');
         const emo=okEmo(d.emo);
+        for(const [pid,p] of pends)if(p.at===at&&pid!==c.peer){pends.delete(pid);try{p.conn.close()}catch(e){}}
+        const velho=[...guests.values()].find(x=>x.at===at);
+        if(velho){const tinha=ctrlId===velho.id;tirar(velho);pends.set(c.peer,{conn:c,at,emo});accept(c.peer,velho.admin||at===prof.at,true);
+          if(tinha){ctrlId=c.peer;syncAll()}return}
         if(guests.size>=4)return refuse(c,'A sala está cheia.');
         if(at===prof.at){pends.set(c.peer,{conn:c,at,emo});accept(c.peer,true);return}
         if(!allowed.includes(at)){refuse(c,'O seu @ não está na lista de @'+prof.at+'.');sys('@'+at+' tentou entrar, mas não está na lista.');return}
-        if([...guests.values()].some(x=>x.at===at))return refuse(c,'@'+at+' já está na sala.');
+        if(aceitos.has(at)){pends.set(c.peer,{conn:c,at,emo});accept(c.peer,false,true);return}
         pends.set(c.peer,{conn:c,at,emo});c.send({t:'wait'});syncReqs()})});
     c.on('close',()=>{const p=pends.get(c.peer);if(p&&p.conn===c){pends.delete(c.peer);syncReqs()}const g=guests.get(c.peer);if(g&&g.conn===c)gone(c.peer)});
   });
   helperLoop();syncAll();
+  /* a cada 5 s a sala chama todo mundo; quem não responde por 16 s saiu sem avisar */
+  setInterval(()=>{const agora=Date.now();for(const g of [...guests.values()]){if(agora-g.visto>16000)gone(g.id,true);else sendTo(g,{t:'ping'})}},5000);
 }
+/* tira a conexão antiga (fantasma) sem anunciar no chat */
+function tirar(g){guests.delete(g.id);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(g.id);try{g.conn.close()}catch(e){}if(ctrlId===g.id){ctrlId=null;releaseAllRemote()}}
 function refuse(c,why){try{c.send({t:'denied',why})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},400)}
-function accept(id,admin){const p=pends.get(id);if(!p)return;pends.delete(id);
-  const g={id,conn:p.conn,at:p.at,emo:p.emo,nome:p.nome||'',admin:!!admin,scr:null,voice:null};guests.set(id,g);
+function accept(id,admin,voltou){const p=pends.get(id);if(!p)return;pends.delete(id);
+  const g={id,conn:p.conn,at:p.at,emo:p.emo,nome:p.nome||'',admin:!!admin,scr:null,voice:null,visto:Date.now()};guests.set(id,g);if(!g.admin)aceitos.add(g.at);
   sendTo(g,{t:'welcome',at:prof.at,emo:prof.emo,nome:prof.nome||'',station:estacao,admin:g.admin});
   if(!estacao){g.voice=peer.call(id,mic,{metadata:{kind:'voice'}});attachVoice(g.voice,id)}
   if(screen)sendScreenTo(g);
-  sys(g.emo+' '+label(g)+(g.admin?' (você, pelo celular)':'')+' entrou na sala 💕');syncAll()}
+  sys(g.emo+' '+label(g)+(voltou?' voltou pra sala':(g.admin?' (você, pelo celular)':'')+' entrou na sala 💕'));syncAll()}
 function deny(id){const p=pends.get(id);if(!p)return;pends.delete(id);refuse(p.conn,'@'+prof.at+' recusou o pedido.');syncReqs()}
-function gone(id){const g=guests.get(id);if(!g)return;guests.delete(id);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(id);
-  if(ctrlId===id){ctrlId=null;releaseAllRemote()}sys(g.emo+' @'+g.at+' saiu da sala.');syncAll()}
-function kick(id){const g=guests.get(id);if(!g)return;sendTo(g,{t:'kick'});setTimeout(()=>{try{g.conn.close()}catch(e){}},300);gone(id)}
+function gone(id,sumiu){const g=guests.get(id);if(!g)return;guests.delete(id);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(id);if(sumiu)try{g.conn.close()}catch(e){}
+  if(ctrlId===id){ctrlId=null;releaseAllRemote()}sys(g.emo+' @'+g.at+(sumiu?' caiu da sala (sem resposta).':' saiu da sala.'));syncAll()}
+function kick(id){const g=guests.get(id);if(!g)return;aceitos.delete(g.at);sendTo(g,{t:'kick'});setTimeout(()=>{try{g.conn.close()}catch(e){}},300);gone(id)}
 function giveCtrl(id){const g=guests.get(id);ctrlId=g?id:null;releaseAllRemote();sys(g?'🎮 O controle está com @'+g.at+'.':'O controle voltou pra você.');syncAll()}
 function peopleList(){return [{id:peer?peer.id:'',at:prof.at,emo:prof.emo,nome:prof.nome||'',host:true,station:estacao},...[...guests.values()].map(g=>({id:g.id,at:g.at,emo:g.emo,nome:g.nome,admin:g.admin,ctrl:g.id===ctrlId}))]}
 function syncAll(){const list=peopleList();bcast({t:'people',list});renderPeople(list);syncReqs();
@@ -435,7 +453,8 @@ function syncAll(){const list=peopleList();bcast({t:'people',list});renderPeople
 function syncReqs(){const list=[...pends.entries()].map(([id,p])=>({id,at:p.at,emo:p.emo,nome:p.nome||''}));for(const g of guests.values())if(g.admin)sendTo(g,{t:'reqs',list});reqs=list;renderReq()}
 function bcast(o,except){for(const g of guests.values())if(g.id!==except)sendTo(g,o)}
 function sendTo(g,o){try{if(g.conn.open)g.conn.send(o)}catch(e){}}
-function fromGuest(g,d){if(!d||!d.t)return;
+function fromGuest(g,d){if(!d||!d.t)return;g.visto=Date.now();
+  if(d.t==='pong')return;if(d.t==='bye'){gone(g.id);return}
   if(d.t==='chat'){const text=String(d.text||'').slice(0,500).trim();if(!text)return;msg(g,text,false);bcast({t:'chat',from:{at:g.at,emo:g.emo,nome:g.nome},text},g.id)}
   else if(d.t==='perfil'){g.emo=okEmo(d.emo);syncAll()}
   else if(d.t==='pad'&&g.id===ctrlId){
@@ -491,18 +510,22 @@ function knock(errEl,btn){
   c.on('data',d=>{
     if(!d||!d.t)return;resposta=true;clearTimeout(demora);
     if(d.t==='wait'){status('Esperando @'+partner.at+' aceitar','wait');idle('Pedido enviado 💌','Esperando @'+partner.at+' aceitar você na sala.')}
-    else if(d.t==='welcome'){conn=c;myAdmin=!!d.admin;partner={at:clean(d.at)||partner.at,emo:okEmo(d.emo),nome:cleanNome(d.nome)};
+    else if(d.t==='welcome'){conn=c;hostVisto=Date.now();myAdmin=!!d.admin;partner={at:clean(d.at)||partner.at,emo:okEmo(d.emo),nome:cleanNome(d.nome)};
       status('Na sala de '+partner.emo+' @'+partner.at,'ok');sys(myAdmin?'Você entrou na sua sala como admin 👑':'Você entrou na sala de @'+partner.at+' 💕');
       if(myAdmin){$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;$('#helper').textContent='Você é a admin: aceite pedidos e use “Dar controle” na lista “Na sala”.'}else gotCtrl(false);
       if(!$('#vid').srcObject)idle('Você está na sala!','Esperando a tela do jogo aparecer.')}
     else if(d.t==='denied'){status('Não deu pra entrar','');idle('Não deu pra entrar',String(d.why||'').slice(0,120));sys(String(d.why||'Pedido recusado.').slice(0,120))}
     else if(d.t==='kick'){kicked=true;sys('Você foi tirado da sala.')}
     else if(c===conn)handle(d)});
-  c.on('close',()=>{if(c!==conn)return;conn=null;stopPlay();gotCtrl(false);
+  c._fechar=()=>{stopPlay();gotCtrl(false);
     for(const [id,v] of vcalls){try{v.close()}catch(e){}dropAudio(id)}vcalls.clear();dropAudio(target);
-    people=[];renderPeople([]);reqs=[];renderReq();screenOff();if(kicked){status('Fora da sala','');idle('Você saiu da sala','A dona da sala tirou você.')}else{sys('A sala fechou.');status('Sala fechada','');idle('A sala fechou','Clique em Sair e entre de novo quando ela reabrir.')}});
+    people=[];renderPeople([]);reqs=[];renderReq();screenOff();if(kicked){status('Fora da sala','');idle('Você saiu da sala','A dona da sala tirou você.')}else{sys('A sala fechou.');status('Sala fechada','');idle('A sala fechou','Clique em Sair e entre de novo quando ela reabrir.')}};
+  c.on('close',()=>{if(c!==conn)return;conn=null;c._fechar()});
 }
+let hostVisto=0;
+setInterval(()=>{if(conn&&!isHost()&&Date.now()-hostVisto>16000){sys('Perdi a conexão com a sala.');try{conn.close()}catch(e){}const c=conn;conn=null;if(c&&c._fechar)c._fechar()}},4000);
 function handle(d){
+  hostVisto=Date.now();if(d.t==='ping'){send({t:'pong'});return}if(d.t==='fechou'){const c=conn;conn=null;if(c&&c._fechar)c._fechar();return}
   if(d.t==='chat'){const f=d.from||{};msg({at:clean(f.at)||'?',emo:okEmo(f.emo),nome:cleanNome(f.nome)},String(d.text||'').slice(0,500),false)}
   else if(d.t==='screen-off')screenOff();
   else if(d.t==='people'&&Array.isArray(d.list))onPeople(d.list);
@@ -666,6 +689,8 @@ $('#form').addEventListener('submit',e=>{e.preventDefault();const t=$('#txt').va
   else{if(!conn){sys('Você ainda não está na sala.');return}send({t:'chat',text:t})}
   msg(prof,t,true);$('#txt').value=''});
 $('#txt').addEventListener('focus',()=>{if(playing)stopPlay()});
+/* fechar a aba ou sair da página conta como "Sair": avisa a sala e libera o @ */
+addEventListener('pagehide',()=>{try{if(isHost()){bcast({t:'fechou'});releaseAllRemote()}else send({t:'bye'})}catch(e){}try{peer&&peer.destroy()}catch(e){}});
 $('#sair').onclick=()=>{if(screen)stopScreen(true);stopPlay();releaseAllRemote();try{peer&&peer.destroy()}catch(e){}if(mic)mic.getTracks().forEach(t=>t.stop());if(ws)try{ws.close()}catch(e){}clearInterval(wsTimer);location.reload()};
 
 }
