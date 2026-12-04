@@ -16,13 +16,54 @@ SENSIBILIDADE_MOUSE = 1 / 22   # maior = camera mais rapida
 INVERTER_MOUSE_Y = False       # True se a camera subir quando ele puxa o mouse pra baixo
 # -----------------------------------------
 
+def instalar_driver():
+    """Abre o instalador do ViGEmBus (o driver que cria os controles virtuais).
+    No .exe ele vem junto; rodando pelo Python, vem dentro do pacote vgamepad."""
+    import os
+    import platform
+    import subprocess
+    arq = "x64" if platform.machine().endswith("64") else "x86"
+    base = getattr(sys, "_MEIPASS", None)
+    if not base:
+        try:
+            import importlib.util
+            base = os.path.dirname(os.path.dirname(importlib.util.find_spec("vgamepad").origin))
+        except Exception:
+            return False
+    msi = os.path.join(base, "vgamepad", "win", "vigem", "install", arq, "ViGEmBusSetup_" + arq + ".msi")
+    if not os.path.exists(msi):
+        return False
+    print("Falta o driver do controle virtual (ViGEmBus). Vou abrir o instalador:")
+    print("aceite, clique em Next ate o fim e depois em Finish.")
+    subprocess.call(["msiexec", "/i", msi])
+    return True
+
+
+def carregar():
+    import vgamepad
+    from websockets.asyncio.server import serve as servidor
+    return vgamepad, servidor
+
+
 try:
-    import vgamepad as vg
-    from websockets.asyncio.server import serve
+    vg, serve = carregar()
 except ImportError:
     print("Faltam pecas. Rode o arquivo 'Iniciar controle.bat' em vez deste.")
     input("Aperte Enter para fechar...")
     sys.exit(1)
+except Exception:
+    # o vgamepad nao achou o driver: instala e tenta de novo
+    for nome in [m for m in sys.modules if m.startswith("vgamepad")]:
+        del sys.modules[nome]
+    try:
+        if not instalar_driver():
+            raise RuntimeError("instalador nao encontrado")
+        vg, serve = carregar()
+    except Exception as erro:
+        print("Nao consegui ligar o controle virtual:", erro)
+        print("Instale o ViGEmBus pelo site https://github.com/nefarius/ViGEmBus/releases e abra de novo.")
+        input("Aperte Enter para fechar...")
+        sys.exit(1)
 
 B = vg.DS4_BUTTONS
 S = vg.DS4_SPECIAL_BUTTONS
@@ -67,7 +108,7 @@ if CONTROLES in ("ambos", "xbox"):
         pads.append(("xbox", vg.VX360Gamepad()))
     except Exception as erro:
         print("Não consegui criar o controle de Xbox:", erro)
-vazio = {"b": frozenset(), "lx": 0.0, "ly": 0.0, "rx": 0.0, "ry": 0.0}
+vazio = {"b": frozenset(), "lx": 0.0, "ly": 0.0, "rx": 0.0, "ry": 0.0, "lt": 0.0, "rt": 0.0}
 controle = dict(vazio)
 mouse = {"x": 0.0, "y": 0.0, "t": 0.0}
 ultimo = None
@@ -101,7 +142,7 @@ def direcional(b):
     return mapa.get((x, y), D.DS4_BUTTON_DPAD_NONE)
 
 
-def aplicar_ps(pad, lx, ly, rx, ry, b):
+def aplicar_ps(pad, lx, ly, rx, ry, b, lt, rt):
     pad.reset()
     pad.left_joystick(para_byte(lx), para_byte(ly))
     pad.right_joystick(para_byte(rx), para_byte(ry))
@@ -110,17 +151,18 @@ def aplicar_ps(pad, lx, ly, rx, ry, b):
             pad.press_button(BOTOES[nome])
         elif nome in ESPECIAIS:
             pad.press_special_button(ESPECIAIS[nome])
-    if "L2" in b:
+    # gatilhos analógicos: com controle de verdade chegam de 0 a 1; no teclado, apertado = 1
+    if lt > 0.1:
         pad.press_button(B.DS4_BUTTON_TRIGGER_LEFT)
-        pad.left_trigger(255)
-    if "R2" in b:
+    if rt > 0.1:
         pad.press_button(B.DS4_BUTTON_TRIGGER_RIGHT)
-        pad.right_trigger(255)
+    pad.left_trigger(round(lt * 255))
+    pad.right_trigger(round(rt * 255))
     pad.directional_pad(direcional(b))
     pad.update()
 
 
-def aplicar_xbox(pad, lx, ly, rx, ry, b):
+def aplicar_xbox(pad, lx, ly, rx, ry, b, lt, rt):
     pad.reset()
     # no Xbox o eixo vertical é ao contrário: para cima é positivo
     pad.left_joystick(para_xbox(lx), para_xbox(-ly))
@@ -128,8 +170,8 @@ def aplicar_xbox(pad, lx, ly, rx, ry, b):
     for nome in b:
         if nome in XBOX:
             pad.press_button(XBOX[nome])
-    pad.left_trigger(255 if "L2" in b else 0)
-    pad.right_trigger(255 if "R2" in b else 0)
+    pad.left_trigger(round(lt * 255))
+    pad.right_trigger(round(rt * 255))
     pad.update()
 
 
@@ -140,13 +182,15 @@ def aplicar():
     if not rx and not ry and time.monotonic() - mouse["t"] < 0.09:
         rx, ry = mouse["x"], mouse["y"]
     lx, ly = controle["lx"], controle["ly"]
-    estado = (round(lx, 3), round(ly, 3), round(rx, 3), round(ry, 3), b)
+    lt = max(controle["lt"], 1.0 if "L2" in b else 0.0)
+    rt = max(controle["rt"], 1.0 if "R2" in b else 0.0)
+    estado = (round(lx, 3), round(ly, 3), round(rx, 3), round(ry, 3), b, round(lt, 2), round(rt, 2))
     if estado == ultimo:
         return
     ultimo = estado
     for tipo, pad in pads:
         try:
-            (aplicar_ps if tipo == "ps" else aplicar_xbox)(pad, lx, ly, rx, ry, b)
+            (aplicar_ps if tipo == "ps" else aplicar_xbox)(pad, lx, ly, rx, ry, b, lt, rt)
         except Exception as erro:
             print("Erro no controle", tipo, erro)
 
@@ -169,7 +213,8 @@ async def conexao(ws):
                 p = m["pad"]
                 nomes = p.get("b") if isinstance(p.get("b"), list) else []
                 controle.update(b=frozenset(n for n in nomes if n in VALIDOS), lx=numero(p.get("lx")),
-                                ly=numero(p.get("ly")), rx=numero(p.get("rx")), ry=numero(p.get("ry")))
+                                ly=numero(p.get("ly")), rx=numero(p.get("rx")), ry=numero(p.get("ry")),
+                                lt=max(0.0, numero(p.get("lt"))), rt=max(0.0, numero(p.get("rt"))))
             elif isinstance(m.get("mx"), (int, float)) and isinstance(m.get("my"), (int, float)):
                 y = -m["my"] if INVERTER_MOUSE_Y else m["my"]
                 mouse.update(x=m["mx"] * SENSIBILIDADE_MOUSE, y=y * SENSIBILIDADE_MOUSE, t=time.monotonic())
@@ -198,6 +243,9 @@ if __name__ == "__main__":
         asyncio.run(principal())
     except OSError:
         print("A porta 8765 ja esta em uso. Feche a outra janela do controle e tente de novo.")
+        input("Aperte Enter para fechar...")
+    except Exception as erro:
+        print("Deu um erro no controle virtual:", erro)
         input("Aperte Enter para fechar...")
     except KeyboardInterrupt:
         pass
