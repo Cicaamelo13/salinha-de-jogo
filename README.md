@@ -86,11 +86,11 @@ O GitHub Pages já entrega o site em HTTPS, que os navegadores exigem para liber
 ### 3. Modo console (opcional)
 
 1. Instale e configure o cliente de Remote Play do seu console no computador da sala.
-2. Baixe o **[SalinhaInstalador.exe](../../releases/download/windows/SalinhaInstalador.exe)** e escolha **Salinha + controle virtual**. Ele cria os atalhos **Salinha de Jogo** e **Salinha - Controle virtual**. Na primeira vez que o controle abrir, ele chama o instalador do driver [ViGEmBus](https://github.com/nefarius/ViGEmBus): aceite até o fim. Se preferir não instalar nada, use só o [SalinhaControle.exe](../../releases/download/windows/SalinhaControle.exe).
+2. Baixe o **[SalinhaInstalador.exe](../../releases/download/windows/SalinhaInstalador.exe)** e instale. Ele instala a Salinha e o controle virtual juntos, e cria os atalhos **Salinha de Jogo** e **Salinha - Controle virtual**. Na primeira vez que o controle abrir, ele chama o instalador do driver [ViGEmBus](https://github.com/nefarius/ViGEmBus): aceite até o fim.
 3. Deixe a janela do controle aberta enquanto estiverem jogando.
 
 > [!TIP]
-> Os dois `.exe` são gerados automaticamente pelo GitHub Actions, a partir de [`controle/controle.py`](controle/controle.py) e [`instalador/salinha.iss`](instalador/salinha.iss), e publicados em **Releases > Salinha para Windows**. Como ele não é assinado, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações > Executar assim mesmo**. Quem preferir pode rodar pelo Python, com [`controle/Iniciar controle.bat`](controle/Iniciar%20controle.bat).
+> O instalador é gerado automaticamente pelo GitHub Actions, a partir de [`controle/controle.py`](controle/controle.py) e [`instalador/salinha.iss`](instalador/salinha.iss), e publicado em **Releases > Salinha para Windows**. Como ele não é assinado, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações > Executar assim mesmo**. Quem preferir pode rodar pelo Python, com [`controle/Iniciar controle.bat`](controle/Iniciar%20controle.bat).
 
 ## Uso
 
@@ -170,7 +170,7 @@ salinha-de-jogo/
 │   ├── icone.ico
 │   └── Iniciar controle.bat
 ├── .github/workflows/
-│   └── controle-exe.yml  # gera o SalinhaInstalador.exe e o SalinhaControle.exe
+│   └── controle-exe.yml  # gera o SalinhaInstalador.exe
 └── docs/               # imagens do README
 ```
 
