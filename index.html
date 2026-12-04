@@ -35,7 +35,6 @@ label,.lbl{display:block;font-weight:800;margin:18px 0 8px}
 .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
 a.baixarWin{display:block;text-align:center;margin:0 0 12px;color:var(--mute);font-weight:700;font-size:14px}a.baixarWin[hidden]{display:none}
 button.link{background:none;border:0;min-height:0;padding:8px 0 0;color:var(--mute);font-weight:700;text-decoration:underline;cursor:pointer}
-.recupera{margin-top:8px;border:1px dashed var(--line);border-radius:14px;padding:10px 12px}.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
 .tranca{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;text-align:left;background:#0c0e22;color:var(--mute)}.tranca span{color:var(--ink);flex:1}.tranca small{font-weight:700;font-size:13px}
 .tranca .cad{overflow:visible;flex:none}.tranca .arco{transform-origin:16px 11px;transform:translate(0,-3px) rotate(30deg);transition:transform .25s ease}.tranca[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}.tranca[aria-pressed=true] .arco{transform:none}
 #aSenhaBox{margin-top:8px}
@@ -169,14 +168,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     </div>
     <p class="err" id="cErr" role="alert"></p>
     <button class="hot wide" id="cGo">Entrar</button>
-    <button type="button" class="link" id="cEsqueci">Esqueci a senha</button>
-    <a class="baixarWin" id="baixarWin2" hidden target="_blank" rel="noopener" style="margin-top:14px">💻 Baixar a Salinha para Windows</a>
-    <a class="baixarWin" id="baixarAnd2" hidden target="_blank" rel="noopener" style="margin-top:14px">📱 Baixar a Salinha para Android</a>
-    <div id="cRecupera" hidden class="recupera">
-      <p class="hint">Se você ligou sua conta ao Google (no seu perfil, dentro da Salinha), entre com ele e crie uma senha nova.</p>
-      <button type="button" class="wide gbtn" id="cGoogle"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Entrar com o Google</button>
-      <p class="hint">Não ligou? Peça pra quem cuida da Salinha apagar sua conta no Firebase, e crie de novo.</p>
-    </div>
+    <p class="hint" id="cDica">Esqueceu a senha? Peça pra quem cuida da Salinha apagar sua conta no Firebase, e crie de novo com o mesmo @.</p>
   </div>
 </main>
 
@@ -277,9 +269,6 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     <p class="hint" id="pfAt"></p>
     <p class="err" id="pfErr" role="alert"></p>
     <button class="hot wide" id="pfSave">Salvar</button>
-    <span class="lbl">Recuperar a conta</span>
-    <p class="hint" id="pfGTxt"></p>
-    <button type="button" class="wide gbtn" id="pfGoogle"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span id="pfGBtn">Ligar ao meu Google</span></button>
     <span class="lbl">Senha</span>
     <button type="button" class="wide" id="pfSenha">Trocar a senha</button>
     <button class="wide" id="pfLogout" style="margin-top:22px">Sair da conta</button>
@@ -425,7 +414,7 @@ async function carregar(u,tentativa){
   try{const snap=await lerNuvem(u.uid);if(user!==u)return false;aplicar(at,snap);$('#iAviso').hidden=true;return true}
   catch(e){if(user!==u)return false;if(tentativa<3){await new Promise(r=>setTimeout(r,2000));return carregar(u,tentativa+1)}return false}}
 if(auth)auth.onAuthStateChanged(async u=>{
-  if(u&&!String(u.email||'').toLowerCase().endsWith(DOM))return; // conta Google solta, sem @ (a recuperação cuida dela)
+  if(u&&!String(u.email||'').toLowerCase().endsWith(DOM)){auth.signOut();return}
   user=u;nuvemOk=false;clearTimeout(leT);if(!u){prof=null;show('conta');paintConta();status('Desconectado','');return}
   const at=clean((u.email||'').split('@')[0]);status('Carregando sua conta…','wait');
   const ok=await carregar(u,1);if(user!==u)return;
@@ -437,7 +426,7 @@ else{show('conta');paintConta()}
 /* ---------- perfil (bonequinho e sair da conta) ---------- */
 $('#me').onclick=()=>openPerfBox();
 let pfEmo='🎮';
-function openPerfBox(){if(playing)stopPlay();pfEmo=prof.emo;$('#pfAt').textContent='Você está na conta @'+prof.at+'.';$('#pfErr').textContent='';paintPf();pintaGoogle();$('#perfBox').hidden=false;$('#pfSave').focus()}
+function openPerfBox(){if(playing)stopPlay();pfEmo=prof.emo;$('#pfAt').textContent='Você está na conta @'+prof.at+'.';$('#pfErr').textContent='';paintPf();$('#perfBox').hidden=false;$('#pfSave').focus()}
 function paintPf(){$('#pfEmos').innerHTML=EMOS.map(e=>`<button type="button" data-e="${e}" aria-pressed="${e===pfEmo}" aria-label="bonequinho ${e}">${e}</button>`).join('')}
 $('#pfEmos').onclick=e=>{const b=e.target.closest('button');if(!b)return;pfEmo=b.dataset.e;paintPf()};
 $('#pfClose').onclick=()=>{$('#perfBox').hidden=true};
@@ -781,31 +770,13 @@ addEventListener('focus',zeraLidas);document.addEventListener('visibilitychange'
 let querJogar=false;
 function pintaQuer(){const b=$('#querBtn');b.hidden=isHost()||myAdmin||!hostConsole||ctrlOn||!conn;b.className=querJogar?'on':'';b.textContent=querJogar?'✋ Pedido enviado (cancelar)':'✋ Quero jogar'}
 $('#querBtn').onclick=()=>{querJogar=!querJogar;send({t:'quer',v:querJogar});pintaQuer();if(querJogar)toast('Pedido enviado pra @'+partner.at)};
-/* ---------- recuperar a conta com o Google, trocar a senha ---------- */
-const googleProv=()=>new firebase.auth.GoogleAuthProvider();
-const temGoogle=u=>!!(u&&(u.providerData||[]).find(p=>p&&p.providerId==='google.com'));
-function erroGoogle(e){const c=(e&&e.code)||'';return {'auth/popup-closed-by-user':'Você fechou a janela do Google.','auth/cancelled-popup-request':'Você fechou a janela do Google.',
-  'auth/popup-blocked':'O navegador bloqueou a janela do Google. Permita pop-ups pra este site e tente de novo.','auth/operation-not-allowed':'O login com Google ainda não está ligado no Firebase (Authentication > Método de login > Google).',
-  'auth/unauthorized-domain':'Este site ainda não está autorizado no Firebase (Authentication > Configurações > Domínios autorizados).','auth/credential-already-in-use':'Essa conta do Google já está ligada a outro @.',
-  'auth/provider-already-linked':'Sua conta já está ligada a um Google.','auth/requires-recent-login':'Por segurança, saia da conta, entre de novo e tente outra vez.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.'}[c]||'Não deu certo ('+(c||'erro')+').'}
-function pintaGoogle(){const u=auth&&auth.currentUser,g=temGoogle(u)&&u.providerData.find(p=>p.providerId==='google.com');
-  $('#pfGTxt').textContent=g?'✅ Sua conta está ligada ao Google'+(g.email?' ('+g.email+')':'')+'. Se esquecer a senha, é só entrar com ele.':'Ligue sua conta a um Google: se um dia esquecer a senha, você entra com ele e cria uma nova.';
-  $('#pfGBtn').textContent=g?'Desligar do Google':'Ligar ao meu Google'}
-$('#pfGoogle').onclick=async()=>{const u=auth&&auth.currentUser;if(!u)return;$('#pfErr').textContent='';$('#pfGoogle').disabled=true;
-  try{if(temGoogle(u)){await u.unlink('google.com');toast('Conta desligada do Google')}else{await u.linkWithPopup(googleProv());toast('Conta ligada ao Google ✓')}try{await u.reload()}catch(e){}pintaGoogle()}
-  catch(e){$('#pfErr').textContent=erroGoogle(e)}finally{$('#pfGoogle').disabled=false}};
+/* ---------- trocar a senha ---------- */
+function erroSenha(e){const c=(e&&e.code)||'';return {'auth/requires-recent-login':'Por segurança, saia da conta, entre de novo e tente outra vez.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.'}[c]||'Não deu certo ('+(c||'erro')+').'}
 function abreSenha(txt){$('#snTxt').textContent=txt;$('#snA').value='';$('#snB').value='';$('#snErr').textContent='';$('#senhaBox').hidden=false;$('#snA').focus()}
 $('#pfSenha').onclick=()=>{$('#perfBox').hidden=true;abreSenha('Escolha a nova senha da conta @'+prof.at+'.')};
 $('#snClose').onclick=()=>{$('#senhaBox').hidden=true};
 $('#snGo').onclick=async()=>{const a=$('#snA').value,er=t=>{$('#snErr').textContent=t};if(a.length<6)return er('A senha precisa de pelo menos 6 caracteres.');if(a!==$('#snB').value)return er('As duas senhas não estão iguais.');
-  $('#snGo').disabled=true;try{await auth.currentUser.updatePassword(a);$('#senhaBox').hidden=true;toast('Senha trocada ✓')}catch(e){er(erroGoogle(e))}finally{$('#snGo').disabled=false}};
-$('#cEsqueci').onclick=()=>{$('#cRecupera').hidden=!$('#cRecupera').hidden};
-$('#cGoogle').onclick=async()=>{const er=t=>{$('#cErr').textContent=t};er('');if(!auth)return;$('#cGoogle').disabled=true;
-  try{const r=await auth.signInWithPopup(googleProv()),u=r.user,email=String(u&&u.email||'').toLowerCase();
-    if(!email.endsWith(DOM)){const novo=r.additionalUserInfo&&r.additionalUserInfo.isNewUser;try{if(novo)await u.delete();else await auth.signOut()}catch(e){try{await auth.signOut()}catch(x){}}
-      return er('Essa conta do Google não está ligada a nenhum @ da Salinha.')}
-    $('#cRecupera').hidden=true;setTimeout(()=>abreSenha('Você entrou com o Google na conta @'+clean(email.split('@')[0])+'. Crie uma senha nova pra entrar com @ e senha de novo.'),600)}
-  catch(e){er(erroGoogle(e))}finally{$('#cGoogle').disabled=false}};
+  $('#snGo').disabled=true;try{await auth.currentUser.updatePassword(a);$('#senhaBox').hidden=true;toast('Senha trocada ✓')}catch(e){er(erroSenha(e))}finally{$('#snGo').disabled=false}};
 /* ---------- links pra baixar os apps (Windows e Android) ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{if(new URLSearchParams(location.search).get('app'))store.set('salinha-app',true)}catch(e){}
@@ -815,10 +786,6 @@ const noApp=/SalinhaApp/.test(navigator.userAgent)||store.get('salinha-app',fals
   const mostra=(ids,arq)=>{for(const id of ids){const a=$(id);a.href=base+arq;a.hidden=false}};
   if(/Android/i.test(ua))mostra(['#baixarAnd','#baixarAnd2'],'android/Salinha.apk');
   else if(/Windows/.test(ua)&&!/Mobi/i.test(ua))mostra(['#baixarWin','#baixarWin2'],'windows/SalinhaInstalador.exe')})();
-/* no app de Android o login do Google não abre: avisa pra usar o navegador */
-if(/SalinhaApp\/Android/.test(navigator.userAgent)){
-  const aviso=()=>toast('Pra usar o Google, abra a Salinha no navegador do celular');
-  $('#cGoogle').onclick=aviso;$('#pfGoogle').onclick=aviso}
 window.__salinhaDbg=()=>({vcalls,relays});
 function vigia(v,p){let feito=false;const falhou=()=>{if(feito||relayed.has(p.id))return;feito=true;clearTimeout(t);relayed.add(p.id);
     try{v.close()}catch(e){}send({t:'relay',com:p.id});sys('🔁 A voz com @'+p.at+' vai passar pela sala (a rede não deixou ligar direto).')};
