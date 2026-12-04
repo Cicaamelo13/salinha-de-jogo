@@ -1,7 +1,6 @@
-# Monta os programas de Windows da Salinha toda vez que algo neles muda:
-#   SalinhaInstalador.exe  instala a Salinha (atalho que abre como aplicativo) e, se quiser, o controle virtual
-#   SalinhaControle.exe    só o controle virtual, sem instalar nada
-# Os dois ficam em Releases > "Salinha para Windows".
+# Monta o instalador da Salinha para Windows toda vez que algo nele muda.
+# O SalinhaInstalador.exe instala a Salinha e o controle virtual juntos,
+# e fica em Releases > "Salinha para Windows".
 name: Salinha para Windows
 
 on:
@@ -44,12 +43,14 @@ jobs:
           controle/controle.py
 
       - name: Montar o instalador
-        shell: bash
+        shell: pwsh
         run: |
-          choco install innosetup -y --no-progress >/dev/null || true
-          dono="${GITHUB_REPOSITORY_OWNER,,}"
-          url="https://${dono}.github.io/${GITHUB_REPOSITORY#*/}/"
-          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "//DUrl=${url}" "//DVersao=1.0.${GITHUB_RUN_NUMBER}" instalador/salinha.iss
+          choco install innosetup -y --no-progress | Out-Null
+          $dono = $env:GITHUB_REPOSITORY_OWNER.ToLower()
+          $repo = $env:GITHUB_REPOSITORY.Split('/')[1]
+          $url = "https://$dono.github.io/$repo/"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DUrl=$url" "/DVersao=1.0.$env:GITHUB_RUN_NUMBER" instalador\salinha.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Publicar em Releases
         shell: bash
@@ -59,15 +60,20 @@ jobs:
           if ! gh release view windows >/dev/null 2>&1; then
             gh release create windows \
               --title "Salinha para Windows" \
-              --notes "**SalinhaInstalador.exe**: instala a Salinha no computador (abre como aplicativo, sem a barra do navegador). No computador que transmite o console, escolha a opção com o controle virtual.
+              --notes "Baixe o **SalinhaInstalador.exe** e dê dois cliques. Ele instala a Salinha e o controle virtual.
 
-          **SalinhaControle.exe**: só o controle virtual, sem instalar nada.
-
-          Na primeira vez, o Windows pode mostrar \"O Windows protegeu o computador\": clique em Mais informações > Executar assim mesmo." \
+          Se o Windows mostrar \"O Windows protegeu o computador\", clique em Mais informações > Executar assim mesmo." \
               || gh release view windows >/dev/null
           fi
+          enviado=0
           for tentativa in 1 2 3; do
-            gh release upload windows dist/SalinhaInstalador.exe dist/SalinhaControle.exe --clobber && exit 0
+            gh release upload windows dist/SalinhaInstalador.exe --clobber && { enviado=1; break; }
             echo "Não deu pra enviar, tentando de novo..."; sleep 10
           done
-          exit 1
+          [ "$enviado" = 1 ] || exit 1
+          # deixa a release arrumada: só o instalador, com o texto atual
+          gh release edit windows --title "Salinha para Windows" --notes "Baixe o **SalinhaInstalador.exe** e dê dois cliques. Ele instala a Salinha e o controle virtual.
+
+          Se o Windows mostrar \"O Windows protegeu o computador\", clique em Mais informações > Executar assim mesmo."
+          gh release delete-asset windows SalinhaControle.exe -y 2>/dev/null || true
+          gh release delete controle --cleanup-tag -y 2>/dev/null || true

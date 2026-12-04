@@ -1,7 +1,7 @@
 ; Instalador da Salinha de Jogo para Windows (Inno Setup 6).
 ; O GitHub Actions monta este arquivo e publica o SalinhaInstalador.exe em Releases.
-; Ele cria o atalho "Salinha de Jogo", que abre o site numa janela própria, sem a barra
-; do navegador (Chrome ou Edge), e pode instalar junto o controle virtual.
+; Ele instala a Salinha (atalho que abre o site numa janela própria, sem a barra do
+; navegador) e o controle virtual, que só precisa ser aberto no computador que transmite o console.
 
 #ifndef Url
   #define Url "https://cicaamelo13.github.io/salinha-de-jogo/"
@@ -37,30 +37,21 @@ ShowLanguageDialog=no
 [Languages]
 Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
-[Types]
-Name: "normal"; Description: "Só a Salinha (pra assistir, conversar e jogar)"
-Name: "sala"; Description: "Salinha + controle virtual (computador que transmite o console)"
-
-[Components]
-Name: "app"; Description: "Salinha de Jogo"; Types: normal sala; Flags: fixed
-Name: "controle"; Description: "Controle virtual (só no computador que transmite o console)"; Types: sala
-
 [Tasks]
-Name: "desktop"; Description: "Criar atalhos na área de trabalho"
+Name: "desktop"; Description: "Criar atalho na área de trabalho"
 
 [Files]
 Source: "salinha.ico"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\dist\SalinhaControle.exe"; DestDir: "{app}"; Components: controle; Flags: ignoreversion
+Source: "..\dist\SalinhaControle.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Salinha de Jogo"; Filename: "{code:Navegador}"; Parameters: "--app={#Url}?app=1"; IconFilename: "{app}\salinha.ico"
 Name: "{autodesktop}\Salinha de Jogo"; Filename: "{code:Navegador}"; Parameters: "--app={#Url}?app=1"; IconFilename: "{app}\salinha.ico"; Tasks: desktop
-Name: "{autoprograms}\Salinha - Controle virtual"; Filename: "{app}\SalinhaControle.exe"; Components: controle
-Name: "{autodesktop}\Salinha - Controle virtual"; Filename: "{app}\SalinhaControle.exe"; Components: controle; Tasks: desktop
+Name: "{autoprograms}\Salinha - Controle virtual"; Filename: "{app}\SalinhaControle.exe"; Comment: "Abra no computador que transmite o console"
 
 [Run]
 Filename: "{code:Navegador}"; Parameters: "--app={#Url}?app=1"; Description: "Abrir a Salinha agora"; Flags: postinstall nowait skipifsilent
-Filename: "{app}\SalinhaControle.exe"; Description: "Abrir o controle virtual agora"; Components: controle; Flags: postinstall nowait skipifsilent unchecked
+Filename: "{app}\SalinhaControle.exe"; Description: "Abrir o controle virtual agora (só no computador que transmite o console)"; Flags: postinstall nowait skipifsilent unchecked
 
 [Code]
 { Usa o Chrome se tiver; se não, o Edge, que já vem no Windows. }
