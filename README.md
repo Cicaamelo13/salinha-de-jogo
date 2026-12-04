@@ -1,10 +1,10 @@
 # Salinha de jogo
 
-Uma salinha online para jogar o videogame de alguém à distância. O console fica na casa de quem hospeda. Quem está longe vê o jogo, conversa por voz e chat e joga com teclado e mouse, tudo pelo navegador.
+Uma salinha online pra assistir e jogar junto à distância. Quem abre a sala compartilha a tela do computador (um jogo, um vídeo, o que quiser), e quem entra assiste, conversa por voz e chat, tudo pelo navegador, com contas de @ e senha.
 
-Feito para PS5 com o Remote Play (via [chiaki-ng](https://github.com/streetpea/chiaki-ng)), com teclas prontas para o GTA 6 no esquema de controle Clássico. As teclas podem ser mudadas na própria sala.
+Com o **Modo console**, a sala vai além: se a tela compartilhada for um console no Remote Play (como o PS5 pelo [chiaki-ng](https://github.com/streetpea/chiaki-ng)), a dona da sala pode dar o controle a quem está assistindo, que joga pelo teclado e mouse. As teclas vêm prontas pro GTA 6 no esquema Clássico e podem ser trocadas na própria sala.
 
-> Projeto independente, sem ligação com a Sony ou com a Rockstar.
+> Projeto independente, sem ligação com a Sony, a Microsoft ou a Rockstar.
 
 ## Como funciona
 
@@ -20,7 +20,7 @@ PS5 ──imagem──▶ chiaki-ng (computador da sala)
            controle virtual (controle/controle.py) ──botões──▶ chiaki-ng ──▶ PS5
 ```
 
-- **Computador da sala (estação):** roda o chiaki-ng, transmite a tela pela Salinha e recebe as teclas de quem está jogando. O `controle.py` cria um controle de PS4 virtual e aperta os botões.
+- **Computador da sala (estação):** roda o chiaki-ng, transmite a tela pela Salinha e recebe as teclas de quem está jogando. O `controle.py` cria controles virtuais de PlayStation e de Xbox, que funcionam com o chiaki-ng, o app do Xbox, a Steam e jogos de PC.
 - **Quem entra:** abre o link da Salinha em qualquer navegador, assiste, conversa e, quando recebe o controle, joga com teclado e mouse.
 - **Dona da sala pelo celular:** entra na própria sala com a mesma conta e vira admin. Por ali ela aceita pedidos, dá e pega o controle e tira pessoas da sala.
 
@@ -33,7 +33,7 @@ O vídeo, a voz e o chat vão direto entre os aparelhos (WebRTC). As contas e as
 | `index.html` | A Salinha inteira: contas, sala, telinha, voz, chat e teclas |
 | `config.js` | A configuração do **seu** Firebase (você preenche) |
 | `firestore.rules` | As regras de segurança do banco de dados |
-| `controle/controle.py` | O controle virtual, roda no computador da sala |
+| `controle/controle.py` | O controle virtual (cria um controle de PlayStation e um de Xbox ao mesmo tempo), roda no computador da sala |
 | `controle/Iniciar controle.bat` | Liga o controle virtual com dois cliques (Windows) |
 
 ## Instalação
@@ -96,6 +96,12 @@ Para atualizar depois, envie o arquivo novo pelo mesmo **Upload files**. Ele sub
 | 8 | | **Aceitar** > **Dar controle** | **Modo jogar** (Esc sai) |
 
 Se o Chrome do computador da sala perguntar se o site pode acessar **dispositivos na rede local**, clique em **Permitir**. É a Salinha falando com o controle virtual no mesmo computador.
+
+## Modo console
+
+Dentro da sala, a dona vê o botão **🎮 Modo console**. Desligado, a sala só compartilha a tela. Ligado, aparece **Dar controle** ao lado de cada pessoa, e quem recebe o controle usa **Modo jogar** e **Configurar teclas**.
+
+Pra funcionar, o computador da sala precisa estar com o console no Remote Play (chiaki-ng) em tela cheia e com o controle virtual (`controle/Iniciar controle.bat`) rodando.
 
 ## Teclas padrão (GTA 6, esquema Clássico)
 
