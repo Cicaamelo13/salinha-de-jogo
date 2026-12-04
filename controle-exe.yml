@@ -1,0 +1,45 @@
+# Gera o SalinhaControle.exe (controle virtual em um arquivo só, sem precisar instalar Python)
+# toda vez que algo na pasta controle muda. O arquivo fica em Releases > "Controle virtual".
+name: Controle virtual (.exe)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "controle/**"
+      - ".github/workflows/controle-exe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar as peças
+        env:
+          VGAMEPAD_SKIP_VIGEMBUS_INSTALL: "true"
+        run: python -m pip install --upgrade pip pyinstaller vgamepad websockets
+
+      - name: Montar o .exe
+        run: >
+          pyinstaller --onefile --console --name SalinhaControle
+          --icon controle/icone.ico --collect-all vgamepad
+          controle/controle.py
+
+      - name: Publicar em Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view controle >/dev/null 2>&1 || gh release create controle \
+            --title "Controle virtual" \
+            --notes "Baixe o SalinhaControle.exe e dê dois cliques no computador da sala. Na primeira vez ele instala o driver ViGEmBus."
+          gh release upload controle dist/SalinhaControle.exe --clobber

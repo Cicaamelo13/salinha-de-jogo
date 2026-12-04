@@ -27,13 +27,14 @@ Tudo roda no navegador, no computador ou no celular. O site é um único arquivo
 
 ## Funcionalidades
 
-- **Transmissão de tela** em 1080p ou 720p, com o som do computador.
-- **Voz e chat** entre todas as pessoas da sala, com mudo, troca de microfone e de saída de som, medidor de volume, redução de ruído e cancelamento de eco.
-- **Contas** com @ e senha, que funcionam em qualquer aparelho. Perfil, preferências e teclas ficam salvos na nuvem.
+- **Transmissão de tela** em 1080p ou 720p, com o som do computador. Cada pessoa escolhe a qualidade que recebe (1080p, 720p ou 480p), sem afetar as outras.
+- **Voz e chat** entre todas as pessoas da sala, com mudo, troca de microfone e de saída de som, medidor de volume, redução de ruído e cancelamento de eco. Quem está falando ganha um anel verde, cada pessoa pode ter o volume ajustado separadamente, e mensagens novas avisam com som quando a aba está em segundo plano.
+- **Contas** com @ e senha, que funcionam em qualquer aparelho. Perfil, preferências e teclas ficam salvos na nuvem. A conta pode ser ligada a um Google para recuperar a senha.
 - **Salinhas com nome e senha:** a dona escolhe o nome da salinha e, se quiser, uma senha. Com senha, quem souber entra direto. Sem senha, a dona aceita ou recusa cada pedido. Também dá para convidar por link.
 - **Administração pelo celular:** a dona entra na própria sala pelo celular para aceitar pedidos, passar o controle e remover pessoas, enquanto o computador só transmite.
-- **Modo console:** controle remoto por teclado e mouse, com teclas configuráveis e um controle virtual compatível com PlayStation e Xbox.
+- **Modo console:** quem assiste pode pedir a vez com **✋ Quero jogar**. Quem recebe o controle joga com um controle de verdade (Xbox, PlayStation ou genérico) ligado no próprio PC, com o controle desenhado na tela do celular, ou com teclado e mouse e teclas configuráveis. O controle virtual no computador da sala é compatível com PlayStation e Xbox, com gatilhos analógicos, e a imagem chega com o menor atraso possível para quem está jogando. Um medidor mostra o atraso da rede.
 - **Reconexão:** quem cai ou fecha a aba entra de novo sem esperar outra aprovação.
+- **Aplicativo:** dá para instalar a Salinha no celular e no computador, com ícone próprio e sem a barra do navegador.
 
 <p align="center"><img src="docs/celular.png" alt="Salinha aberta no celular, com a dona como admin" width="280"></p>
 
@@ -60,7 +61,7 @@ O vídeo, a voz e o chat vão direto entre os aparelhos, por WebRTC, sem passar 
 - Uma conta Google, para o Firebase.
 - Uma conta no GitHub, para hospedar o site.
 - No computador da sala: Windows 10 ou 11 e Google Chrome.
-- Para o Modo console: Python 3.12 ou mais novo e um cliente de Remote Play, como o [chiaki-ng](https://github.com/streetpea/chiaki-ng).
+- Para o Modo console: um cliente de Remote Play, como o [chiaki-ng](https://github.com/streetpea/chiaki-ng).
 
 ### 1. Firebase
 
@@ -69,6 +70,7 @@ O vídeo, a voz e o chat vão direto entre os aparelhos, por WebRTC, sem passar 
 3. Em **Firestore Database**, crie o banco no modo de produção.
 4. Na aba **Regras** do Firestore, cole o conteúdo de [`firestore.rules`](firestore.rules) e publique.
 5. Em **Configurações do projeto > Seus apps**, adicione um app Web e copie os valores de `firebaseConfig` para o [`config.js`](config.js).
+6. *(Opcional, para recuperar senhas)* Em **Authentication > Método de login**, ative também o **Google**. Em **Authentication > Configurações > Domínios autorizados**, adicione o endereço do seu site (por exemplo, `seu-usuario.github.io`).
 
 > [!NOTE]
 > Os valores do `config.js` não são segredos e podem ficar públicos. Os dados são protegidos pelas regras do Firestore: cada conta só lê e altera as próprias informações.
@@ -84,8 +86,11 @@ O GitHub Pages já entrega o site em HTTPS, que os navegadores exigem para liber
 ### 3. Modo console (opcional)
 
 1. Instale e configure o cliente de Remote Play do seu console no computador da sala.
-2. Instale o Python e dê dois cliques em [`controle/Iniciar controle.bat`](controle/Iniciar%20controle.bat). Na primeira execução, ele instala as dependências e o driver [ViGEmBus](https://github.com/nefarius/ViGEmBus).
+2. Baixe o **[SalinhaControle.exe](../../releases/download/controle/SalinhaControle.exe)** e dê dois cliques. Na primeira vez, ele abre o instalador do driver [ViGEmBus](https://github.com/nefarius/ViGEmBus): aceite até o fim.
 3. Deixe a janela do controle aberta enquanto estiverem jogando.
+
+> [!TIP]
+> O `.exe` é gerado automaticamente pelo GitHub Actions a partir de [`controle/controle.py`](controle/controle.py) e publicado em **Releases > Controle virtual**. Como ele não é assinado, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações > Executar assim mesmo**. Quem preferir pode rodar pelo Python, com [`controle/Iniciar controle.bat`](controle/Iniciar%20controle.bat).
 
 ## Uso
 
@@ -99,7 +104,15 @@ Na primeira vez, o navegador pede permissão para usar o microfone. No computado
 
 ## Modo console
 
-Dentro da sala, a dona liga **Modo console**. A partir daí, aparece **Dar controle** ao lado de cada pessoa, e quem recebe o controle usa **Modo jogar** para enviar teclado e mouse (Esc sai). Em **Configurar teclas**, cada pessoa ajusta os comandos e a sensibilidade da câmera, e tudo fica salvo na conta.
+Dentro da sala, a dona liga **Modo console**. A partir daí, aparece **Dar controle** ao lado de cada pessoa. Quem recebe o controle pode jogar de dois jeitos:
+
+- **Controle de verdade:** basta ligar um controle de Xbox, PlayStation ou genérico no PC, por cabo ou Bluetooth, e apertar qualquer botão. Analógicos e gatilhos funcionam como no console.
+- **Controle na tela:** no celular, o botão **📱 Controle na tela** desenha analógicos, direcional e botões por cima do jogo, em tela cheia e na horizontal.
+- **Teclado e mouse:** clicando em **Modo jogar** (Esc sai).
+
+Quem quiser jogar pode clicar em **✋ Quero jogar**: a dona recebe o aviso e o pedido aparece na lista **Na sala**.
+
+Enquanto o controle está com alguém, o canto da tela mostra o atraso da rede até a sala (📶 em ms). Em **Configurar teclas**, cada pessoa ajusta os comandos e a sensibilidade da câmera, e tudo fica salvo na conta.
 
 O controle virtual cria ao mesmo tempo um controle de PlayStation (DualShock 4) e um de Xbox 360. Assim, ele funciona com o chiaki-ng, o Xbox app, a Steam e jogos de PC, sem nenhuma configuração extra.
 
@@ -149,9 +162,14 @@ salinha-de-jogo/
 ├── index.html          # aplicação completa (interface, sala, voz, chat e controles)
 ├── config.js           # configuração do Firebase
 ├── firestore.rules     # regras de segurança do banco
+├── manifest.webmanifest, sw.js   # instalação como aplicativo
+├── icones/             # ícones do aplicativo
 ├── controle/
 │   ├── controle.py     # controle virtual (WebSocket local → ViGEm)
+│   ├── icone.ico
 │   └── Iniciar controle.bat
+├── .github/workflows/
+│   └── controle-exe.yml  # gera o SalinhaControle.exe
 └── docs/               # imagens do README
 ```
 

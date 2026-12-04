@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Salinha de jogo</title>
+<meta name="theme-color" content="#10122a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icones/favicon.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -27,6 +33,8 @@ button:disabled{opacity:.45;cursor:default}
 input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0c0e22;color:var(--ink);font-size:16px}
 label,.lbl{display:block;font-weight:800;margin:18px 0 8px}
 .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+button.link{background:none;border:0;min-height:0;padding:8px 0 0;color:var(--mute);font-weight:700;text-decoration:underline;cursor:pointer}
+.recupera{margin-top:8px;border:1px dashed var(--line);border-radius:14px;padding:10px 12px}.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
 .tranca{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;text-align:left;background:#0c0e22;color:var(--mute)}.tranca span{color:var(--ink);flex:1}.tranca small{font-weight:700;font-size:13px}
 .tranca .cad{overflow:visible;flex:none}.tranca .arco{transform-origin:16px 11px;transform:translate(0,-3px) rotate(30deg);transition:transform .25s ease}.tranca[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}.tranca[aria-pressed=true] .arco{transform:none}
 #aSenhaBox{margin-top:8px}
@@ -62,15 +70,29 @@ details{margin-top:18px;color:var(--mute)}summary{cursor:pointer;font-weight:800
 .tv{background:#05060f;border-radius:22px;padding:10px;border:1px solid var(--line);box-shadow:0 0 0 6px #171a38,0 30px 80px #000a,0 0 120px #ff6b8b18}
 .screen{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#191c44,#0b0c1f)}
 .screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
+.comtpad .badge{display:none!important}.comtpad .lat{top:auto;bottom:8px;left:50%;right:auto;transform:translateX(-50%)}
+.tpad{position:absolute;inset:0;z-index:6;touch-action:none;user-select:none;-webkit-user-select:none;--u:4px}.tpad[hidden]{display:none}
+.tpad .tb{position:relative;display:grid;place-items:center;width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;background:#0009;border:2px solid #ffffff55;color:#fff;font-weight:800;font-size:calc(var(--u)*4.4);font-style:normal;touch-action:none}
+.tpad .tb.on{background:#ffffffaa;color:#111}.tpad .tri{color:#4fe3c1}.tpad .ci{color:#ff6b8b}.tpad .cr{color:#8fb3ff}.tpad .sq{color:#f6a6ff}
+.stk{position:absolute;bottom:calc(var(--u)*5);width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;background:#ffffff18;border:2px solid #ffffff44;touch-action:none}
+.stk i{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:#ffffff66;box-shadow:0 2px 10px #0006}
+#stkL{left:calc(var(--u)*5)}#stkR{right:calc(var(--u)*30);width:calc(var(--u)*24);height:calc(var(--u)*24);bottom:calc(var(--u)*3)}
+.cruz{position:absolute;left:calc(var(--u)*7);top:calc(var(--u)*22);display:grid;grid-template:repeat(3,calc(var(--u)*8))/repeat(3,calc(var(--u)*8))}.cruz .tb{width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:8px;font-size:calc(var(--u)*3.4)}
+.cruz [data-b=DUP]{grid-area:1/2}.cruz [data-b=DLEFT]{grid-area:2/1}.cruz [data-b=DRIGHT]{grid-area:2/3}.cruz [data-b=DDOWN]{grid-area:3/2}
+.face{position:absolute;right:calc(var(--u)*4);bottom:calc(var(--u)*16);display:grid;grid-template:repeat(3,calc(var(--u)*9))/repeat(3,calc(var(--u)*9))}
+.face .tri{grid-area:1/2}.face .sq{grid-area:2/1}.face .ci{grid-area:2/3}.face .cr{grid-area:3/2}
+.omb{position:absolute;top:calc(var(--u)*3);display:flex;gap:calc(var(--u)*2)}.omb.e{left:calc(var(--u)*4)}.omb.d{right:calc(var(--u)*4);flex-direction:row-reverse}.omb .tb{width:calc(var(--u)*14);height:calc(var(--u)*8);border-radius:12px}
+.meio{position:absolute;top:calc(var(--u)*3);left:50%;transform:translateX(-50%);display:flex;gap:calc(var(--u)*2);align-items:center}.meio .tb{width:calc(var(--u)*8);height:calc(var(--u)*8);font-size:calc(var(--u)*3.6)}.meio .fecha{width:auto;padding:0 calc(var(--u)*3);border-radius:99px;font-size:calc(var(--u)*3);min-height:0}
 .idle{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;gap:10px}
 .idle h2{font-size:clamp(22px,3vw,34px)}
 .badge{position:absolute;top:12px;left:12px;background:#000b;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:800;display:none}
-.badge.show{display:block}.badge.play{background:var(--hot);color:#2a0a14}
+.badge.show{display:block}.lat{position:absolute;top:12px;right:12px;background:#000b;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:800}.lat.ok{color:var(--ok)}.lat.meio{color:var(--warn)}.lat.ruim{color:#ff5d6c}.badge.play{background:var(--hot);color:#2a0a14}
 .over{position:absolute;inset:0;display:none;place-content:center;background:#000a}.over.show{display:grid}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 .vozbox{display:flex;border:1px solid var(--line);border-radius:14px;overflow:hidden}.vozbox .ico{border:0;border-radius:0;padding:8px 12px;min-width:48px;display:grid;place-items:center;background:var(--panel)}.vozbox .ico+.ico{border-left:1px solid var(--line)}
 #micBtn.on{color:var(--ok)}#micBtn:not(.on){color:#ff5d6c;background:#3a1424}#micBtn .corte{display:none}#micBtn:not(.on) .corte{display:block}#micBtn:disabled{opacity:.5}
 .medidor{height:10px;border-radius:99px;background:#0c0e22;border:1px solid var(--line);overflow:hidden;margin-top:8px}.medidor i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
+.bar select{width:auto;max-width:100%}
 select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0c0e22;color:var(--ink);font-size:15px}
 .vol{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;font-weight:700;margin:0}
 .vol input{width:110px;padding:0;accent-color:var(--hot)}
@@ -93,6 +115,10 @@ form button{padding:0 16px;flex:none}
 .ppl h3{font-size:18px;padding:0;border:0}
 .convite{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute)}.convite b{color:var(--ink)}.convite button{min-height:34px;padding:4px 12px;font-size:13px}
 .pp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800}
+.pp .nm{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:2px 8px 2px 2px;transition:box-shadow .12s}.pp .em{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0c0e22;transition:box-shadow .12s}
+.pp.fala .em{box-shadow:0 0 0 2.5px var(--ok),0 0 12px var(--ok)}
+.pp .vbtn{min-height:30px;padding:2px 8px;font-size:13px;border-radius:10px}.pvol{display:flex;align-items:center;gap:8px;width:100%;color:var(--mute);font-size:13px;font-weight:700;padding-left:36px}.pvol input{flex:1;padding:0;accent-color:var(--hot)}
+#querBtn.on{background:var(--warn);color:#2a1a00;border-color:var(--warn)}
 .tag{font-size:12px;font-weight:700;color:var(--mute);background:#0c0e22;border:1px solid var(--line);border-radius:99px;padding:1px 8px}
 .tag.c{color:#06231d;background:var(--ok);border-color:var(--ok)}
 .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}.acts button{min-height:36px;padding:4px 10px;font-size:13px}
@@ -142,7 +168,12 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     </div>
     <p class="err" id="cErr" role="alert"></p>
     <button class="hot wide" id="cGo">Entrar</button>
-    <p class="hint" id="cDica">Esqueceu a senha? Quem cuida do Firebase da Salinha pode apagar a conta pra você criar de novo.</p>
+    <button type="button" class="link" id="cEsqueci">Esqueci a senha</button>
+    <div id="cRecupera" hidden class="recupera">
+      <p class="hint">Se você ligou sua conta ao Google (no seu perfil, dentro da Salinha), entre com ele e crie uma senha nova.</p>
+      <button type="button" class="wide gbtn" id="cGoogle"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Entrar com o Google</button>
+      <p class="hint">Não ligou? Peça pra quem cuida da Salinha apagar sua conta no Firebase, e crie de novo.</p>
+    </div>
   </div>
 </main>
 
@@ -150,6 +181,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
 <main class="page" id="inicio" hidden>
   <div class="card">
     <div class="who"><div class="av" id="iAv"></div><div><h2 id="iOi"></h2><p class="hint">O que este aparelho vai fazer agora?</p></div></div>
+    <button type="button" class="wide" id="instalar" hidden style="margin-bottom:12px">📲 Instalar a Salinha como aplicativo</button>
     <p class="err" id="iAviso" hidden>⚠️ Não consegui carregar seus dados da nuvem (bonequinho, lista e teclas). Estou tentando de novo. Se não voltar, aperte F5 ou desative o bloqueador de anúncios neste site. Enquanto isso, nada é salvo, pra não apagar seus dados.</p>
     <div class="tabs"><button id="tSala" type="button">Abrir minha sala aqui</button><button id="tEntra" type="button">Entrar numa sala</button></div>
     <div id="fSala" hidden>
@@ -166,7 +198,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
         <ol>
           <li>Clique em “Abrir a sala” e depois em “Compartilhar tela”. Escolha “Tela inteira” e marque “Compartilhar áudio do sistema”.</li>
           <li>Passe o nome da salinha (ou o link de <b>Copiar convite</b>) pra quem você quiser. Com senha, quem souber a senha entra direto. Sem senha, você aceita cada pedido. Se marcou “Este computador só transmite”, entre pelo celular escrevendo o nome da sua salinha.</li>
-          <li>Jogando num console pelo Remote Play (como o PS5 com o chiaki-ng)? Dentro da sala, ligue o “Modo console” pra dar o controle a quem está assistindo. Precisa do controle virtual rodando neste computador (veja o README).</li>
+          <li>Jogando num console pelo Remote Play (como o PS5 com o chiaki-ng)? Dentro da sala, ligue o “Modo console” pra dar o controle a quem está assistindo. Precisa do controle virtual (SalinhaControle.exe) aberto neste computador. Veja o README.</li>
         </ol>
       </details>
     </div>
@@ -191,14 +223,27 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
         <video id="vid" playsinline autoplay></video>
         <div class="idle" id="idle"><h2 id="idleT">Esperando…</h2><p class="hint" id="idleP"></p></div>
         <span class="badge" id="badge"></span>
+        <span class="lat" id="lat" hidden></span>
+        <div class="tpad" id="tpad" hidden>
+          <div class="stk" id="stkL" data-stk="L"><i></i></div>
+          <div class="stk" id="stkR" data-stk="R"><i></i></div>
+          <div class="cruz"><b class="tb" data-b="DUP">▲</b><b class="tb" data-b="DLEFT">◀</b><b class="tb" data-b="DRIGHT">▶</b><b class="tb" data-b="DDOWN">▼</b></div>
+          <div class="face"><b class="tb tri" data-b="TRIANGLE">△</b><b class="tb sq" data-b="SQUARE">□</b><b class="tb ci" data-b="CIRCLE">○</b><b class="tb cr" data-b="CROSS">✕</b></div>
+          <div class="omb e"><b class="tb" data-b="L2">L2</b><b class="tb" data-b="L1">L1</b></div>
+          <div class="omb d"><b class="tb" data-b="R2">R2</b><b class="tb" data-b="R1">R1</b></div>
+          <div class="meio"><b class="tb" data-b="CREATE">⧉</b><b class="tb" data-b="TOUCHPAD">▭</b><b class="tb" data-b="OPTIONS">☰</b><button type="button" class="tb fecha" id="tpadSai" aria-label="Fechar o controle na tela">✕ fechar</button></div>
+        </div>
         <div class="over" id="som"><button class="hot" id="somBtn">Ativar o som 🔊</button></div>
       </div>
     </div>
     <div class="bar">
       <button class="hot" id="share" hidden>Compartilhar tela</button>
-      <button id="modoBtn" hidden title="Deixa você dar o controle a quem está na sala, pra jogar pelo teclado e mouse. Precisa do controle virtual rodando neste computador.">🎮 Modo console: desligado</button>
+      <button id="modoBtn" hidden title="Deixa você dar o controle a quem está na sala, pra jogar com controle ou teclado e mouse. Precisa do controle virtual aberto neste computador.">🎮 Modo console: desligado</button>
       <select id="qual" hidden aria-label="Qualidade da transmissão"><option value="1080">Nítida · 1080p</option><option value="720">Leve · 720p</option></select>
+      <select id="qualVer" hidden aria-label="Qualidade da imagem que você recebe" title="Qualidade da imagem que chega pra você"><option value="auto">Qualidade: automática</option><option value="1080">Qualidade: 1080p</option><option value="720">Qualidade: 720p</option><option value="480">Qualidade: 480p (economiza internet)</option></select>
+      <button id="querBtn" hidden>✋ Quero jogar</button>
       <button id="play" hidden disabled>Modo jogar</button>
+      <button id="touchBtn" hidden>📱 Controle na tela</button>
       <button id="cfgBtn" hidden>Configurar teclas</button>
       <div class="vozbox" id="vozBox"><button class="ico on" id="micBtn" title="Ligar ou desligar o microfone (M)" aria-label="Microfone ligado" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/><path class="corte" d="M4 3 20 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="ico" id="audBtn" title="Configurar voz e áudio" aria-label="Configurar voz e áudio"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg></button></div>
       <button id="full">Tela cheia</button>
@@ -228,7 +273,22 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     <p class="hint" id="pfAt"></p>
     <p class="err" id="pfErr" role="alert"></p>
     <button class="hot wide" id="pfSave">Salvar</button>
-    <button class="wide" id="pfLogout" style="margin-top:10px">Sair da conta</button>
+    <span class="lbl">Recuperar a conta</span>
+    <p class="hint" id="pfGTxt"></p>
+    <button type="button" class="wide gbtn" id="pfGoogle"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span id="pfGBtn">Ligar ao meu Google</span></button>
+    <span class="lbl">Senha</span>
+    <button type="button" class="wide" id="pfSenha">Trocar a senha</button>
+    <button class="wide" id="pfLogout" style="margin-top:22px">Sair da conta</button>
+  </div>
+</div>
+<div class="modal" id="senhaBox" hidden role="dialog" aria-modal="true" aria-labelledby="snT">
+  <div class="sheet" style="width:min(460px,100%)">
+    <div class="shead"><h2 id="snT">Nova senha</h2><button id="snClose">Agora não</button></div>
+    <p class="hint" id="snTxt"></p>
+    <label for="snA">Nova senha</label><input id="snA" type="password" autocomplete="new-password" maxlength="64">
+    <label for="snB">Repita a nova senha</label><input id="snB" type="password" autocomplete="new-password" maxlength="64">
+    <p class="err" id="snErr" role="alert"></p>
+    <button class="hot wide" id="snGo">Salvar a nova senha</button>
   </div>
 </div>
 <div class="modal" id="audBox" hidden role="dialog" aria-modal="true" aria-labelledby="audT">
@@ -298,7 +358,7 @@ let peer=null,mic=null,micReal=false,screen=null,ws=null,wsTimer=null;
 /* dona (computador da sala) */
 const guests=new Map(),pends=new Map(),aceitos=new Set();let ctrlId=null,modoConsole=!!store.get('salinha-modo-console',false),hostConsole=false,ultimoHelper='';
 /* quem entra */
-let kicked=false,conn=null,target='',partner={at:'',emo:'🎮'},myAdmin=false,people=[],reqs=[];const vcalls=new Map(),relayed=new Set();let upCall=null;const relays=new Set();
+let scrCall=null,kicked=false,conn=null,target='',partner={at:'',emo:'🎮'},myAdmin=false,people=[],reqs=[];const vcalls=new Map(),relayed=new Set();let upCall=null;const relays=new Set();
 let carro=false,ctrlOn=false,playing=false,mTimer=null,mAcc={x:0,y:0};const held=new Set();
 const audios=new Map();
 const isHost=()=>hosting,amAdmin=()=>isHost()||myAdmin,consoleAtivo=()=>isHost()?modoConsole:hostConsole;
@@ -360,6 +420,7 @@ async function carregar(u,tentativa){
   try{const snap=await lerNuvem(u.uid);if(user!==u)return false;aplicar(at,snap);$('#iAviso').hidden=true;return true}
   catch(e){if(user!==u)return false;if(tentativa<3){await new Promise(r=>setTimeout(r,2000));return carregar(u,tentativa+1)}return false}}
 if(auth)auth.onAuthStateChanged(async u=>{
+  if(u&&!String(u.email||'').toLowerCase().endsWith(DOM))return; // conta Google solta, sem @ (a recuperação cuida dela)
   user=u;nuvemOk=false;clearTimeout(leT);if(!u){prof=null;show('conta');paintConta();status('Desconectado','');return}
   const at=clean((u.email||'').split('@')[0]);status('Carregando sua conta…','wait');
   const ok=await carregar(u,1);if(user!==u)return;
@@ -371,7 +432,7 @@ else{show('conta');paintConta()}
 /* ---------- perfil (bonequinho e sair da conta) ---------- */
 $('#me').onclick=()=>openPerfBox();
 let pfEmo='🎮';
-function openPerfBox(){if(playing)stopPlay();pfEmo=prof.emo;$('#pfAt').textContent='Você está na conta @'+prof.at+'.';$('#pfErr').textContent='';paintPf();$('#perfBox').hidden=false;$('#pfSave').focus()}
+function openPerfBox(){if(playing)stopPlay();pfEmo=prof.emo;$('#pfAt').textContent='Você está na conta @'+prof.at+'.';$('#pfErr').textContent='';paintPf();pintaGoogle();$('#perfBox').hidden=false;$('#pfSave').focus()}
 function paintPf(){$('#pfEmos').innerHTML=EMOS.map(e=>`<button type="button" data-e="${e}" aria-pressed="${e===pfEmo}" aria-label="bonequinho ${e}">${e}</button>`).join('')}
 $('#pfEmos').onclick=e=>{const b=e.target.closest('button');if(!b)return;pfEmo=b.dataset.e;paintPf()};
 $('#pfClose').onclick=()=>{$('#perfBox').hidden=true};
@@ -464,7 +525,7 @@ async function boot(errEl,btn){
       call.on('stream',st=>{g.up=st;relayFlush()});call.on('close',()=>{if(g.upc===call){g.upc=null;g.up=null}})}else call.close();return}
     if(call.peer===target){
       if(k==='voice'){call.answer(mic);attachVoice(call,call.peer)}
-      else if(k==='screen'){call.answer();call.on('stream',s=>showRemote(s));call.on('close',()=>screenOff())}
+      else if(k==='screen'){call.answer();scrCall=call;call.on('stream',s=>{showRemote(s);baixoAtraso()});call.on('close',()=>screenOff())}
       else if(k==='relay'){const de=String(call.metadata.from||'');if(!people.some(p=>p.id===de&&!p.host)){call.close();return}relayed.add(de);
         const old=vcalls.get(de);if(old&&old!==call)try{old.close()}catch(e){}vcalls.set(de,call);call.answer();attachVoice(call,de);
         call.on('close',()=>{if(vcalls.get(de)===call){vcalls.delete(de);dropAudio(de)}})}
@@ -477,9 +538,9 @@ async function boot(errEl,btn){
 function enterRoom(){
   show('sala');const host=isHost();
   pintaSalaId();$('#convite').hidden=false;mostraRede();
-  $('#share').hidden=!host;$('#qual').hidden=!host;$('#modoBtn').hidden=!host;$('#volG').hidden=host;$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;if(host)pintaModo();
+  $('#share').hidden=!host;$('#qual').hidden=!host;$('#qualVer').hidden=host;$('#modoBtn').hidden=!host;$('#volG').hidden=host;$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;if(host)pintaModo();
   if(host&&estacao){$('#vozBox').hidden=true;$('#volV').hidden=true;sys('Modo estação: este computador só transmite. Entre pelo celular escrevendo “'+salaNome+'” pra assistir e conversar.')}
-  else{$('#vozBox').hidden=false;$('#volV').hidden=false;pintaMic();if(!micReal)sys('O microfone não foi liberado. Clique na engrenagem ⚙️ do lado do microfone pra liberar, ou converse pelo chat.')}
+  else{$('#vozBox').hidden=false;$('#volV').hidden=false;pintaMic();if(mic&&micReal)analisa('eu',mic);if(!micReal)sys('O microfone não foi liberado. Clique na engrenagem ⚙️ do lado do microfone pra liberar, ou converse pelo chat.')}
 }
 
 /* ---------- computador da sala (dona) ---------- */
@@ -522,23 +583,26 @@ function deny(id){const p=pends.get(id);if(!p)return;pends.delete(id);refuse(p.c
 function gone(id,sumiu){const g=guests.get(id);if(!g)return;guests.delete(id);semRelay(g);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(id);if(sumiu)try{g.conn.close()}catch(e){}
   if(ctrlId===id){ctrlId=null;releaseAllRemote()}sys(g.emo+' @'+g.at+(sumiu?' caiu da sala (sem resposta).':' saiu da sala.'));syncAll()}
 function kick(id){const g=guests.get(id);if(!g)return;aceitos.delete(g.at);sendTo(g,{t:'kick'});setTimeout(()=>{try{g.conn.close()}catch(e){}},300);gone(id)}
-function giveCtrl(id){const g=guests.get(id);ctrlId=g?id:null;releaseAllRemote();sys(g?'🎮 O controle está com @'+g.at+'.':'O controle voltou pra você.');syncAll()}
-function peopleList(){return [{id:peer?peer.id:'',at:prof.at,emo:prof.emo,nome:prof.nome||'',host:true,station:estacao,console:modoConsole},...[...guests.values()].map(g=>({id:g.id,at:g.at,emo:g.emo,nome:g.nome,admin:g.admin,ctrl:g.id===ctrlId}))]}
+function giveCtrl(id){const g=guests.get(id);ctrlId=g?id:null;if(g)g.quer=false;releaseAllRemote();sys(g?'🎮 O controle está com @'+g.at+'.':'O controle voltou pra você.');syncAll()}
+function peopleList(){return [{id:peer?peer.id:'',at:prof.at,emo:prof.emo,nome:prof.nome||'',host:true,station:estacao,console:modoConsole,mudo:!micReal||micMudo},...[...guests.values()].map(g=>({id:g.id,at:g.at,emo:g.emo,nome:g.nome,admin:g.admin,ctrl:g.id===ctrlId,mudo:!!g.mudo,quer:!!g.quer}))]}
 function syncAll(){const list=peopleList();bcast({t:'people',list});renderPeople(list);syncReqs();
   const n=guests.size;status(n?'Sala aberta · '+n+(n>1?' pessoas':' pessoa'):'Sala aberta · esperando',n?'ok':'wait')}
 function syncReqs(){const list=[...pends.entries()].map(([id,p])=>({id,at:p.at,emo:p.emo,nome:p.nome||''}));for(const g of guests.values())if(g.admin)sendTo(g,{t:'reqs',list});reqs=list;renderReq()}
 function bcast(o,except){for(const g of guests.values())if(g.id!==except)sendTo(g,o)}
 function sendTo(g,o){try{if(g.conn.open)g.conn.send(o)}catch(e){}}
 function fromGuest(g,d){if(!d||!d.t)return;g.visto=Date.now();
-  if(d.t==='pong')return;if(d.t==='bye'){gone(g.id);return}
+  if(d.t==='pong')return;if(d.t==='bye'){gone(g.id);return}if(d.t==='eco'){sendTo(g,{t:'eco',ts:d.ts});return}
   if(d.t==='chat'){const text=String(d.text||'').slice(0,500).trim();if(!text)return;msg(g,text,false);bcast({t:'chat',from:{at:g.at,emo:g.emo,nome:g.nome},text},g.id)}
   else if(d.t==='perfil'){g.emo=okEmo(d.emo);syncAll()}
   else if(d.t==='pad'&&g.id===ctrlId){
     const n=v=>Number.isFinite(v)?Math.max(-1,Math.min(1,v)):0,b=Array.isArray(d.b)?d.b.filter(x=>IDS.has(x)).slice(0,30):[];
-    const p={b,lx:n(d.lx),ly:n(d.ly),rx:n(d.rx),ry:n(d.ry)};toHelper({pad:p});
+    const t=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0,p={b,lx:n(d.lx),ly:n(d.ly),rx:n(d.rx),ry:n(d.ry),lt:t(d.lt),rt:t(d.rt)};toHelper({pad:p});
     showKeys(b.map(x=>SYM[x]).concat(p.lx||p.ly?['andando']:[]),'@'+g.at+' apertando:')}
   else if(d.t==='m'&&g.id===ctrlId&&Number.isFinite(d.x)&&Number.isFinite(d.y)){const c=v=>Math.max(-400,Math.min(400,v));toHelper({mx:c(d.x),my:c(d.y)})}
   else if(d.t==='act'&&g.admin)doAct(d.a,String(d.id||''))
+  else if(d.t==='mudo'){g.mudo=!!d.v;syncAll()}
+  else if(d.t==='quer'){const q=!!d.v&&g.id!==ctrlId;if(q&&!g.quer){sys('✋ @'+g.at+' quer jogar.');toast('✋ @'+g.at+' quer jogar');avisoSom()}g.quer=q;syncAll()}
+  else if(d.t==='qual'){g.qual=['auto','1080','720','480'].includes(d.v)?d.v:'auto';ajustaQual(g)}
   else if(d.t==='relay'){const o=guests.get(String(d.com||''));if(!o||o.id===g.id)return;relays.add([g.id,o.id].sort().join('|'));
     for(const x of [g,o])if(!x.up)sendTo(x,{t:'sobe'});relayFlush()}}
 /* voz entre duas pessoas que não conseguem se ligar direto (ex.: mesmo Wi-Fi): a sala repassa */
@@ -562,6 +626,8 @@ $('#share').onclick=async()=>{
   badge('Transmitindo pra sala');$('#share').textContent='Parar de compartilhar';$('#share').className='on';
   for(const g of guests.values())sendScreenTo(g)};
 $('#qual').value=store.get('salinha-qualidade','1080')==='720'?'720':'1080';
+$('#qualVer').value=['auto','1080','720','480'].includes(store.get('salinha-qual-ver','auto'))?store.get('salinha-qual-ver','auto'):'auto';
+$('#qualVer').onchange=()=>{store.set('salinha-qual-ver',$('#qualVer').value);send({t:'qual',v:$('#qualVer').value});toast('Qualidade: '+$('#qualVer').selectedOptions[0].textContent.replace('Qualidade: ',''))};
 $('#qual').onchange=()=>{store.set('salinha-qualidade',$('#qual').value);if(!screen)return;const hq=$('#qual').value==='1080',v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
   v.applyConstraints({width:{ideal:hq?1920:1280},height:{ideal:hq?1080:720},frameRate:{ideal:30}}).catch(()=>{});for(const g of guests.values())sendScreenTo(g)};
 /* prefere H.264: no Windows ele costuma usar a placa de vídeo, que comprime melhor gastando menos o processador */
@@ -572,8 +638,13 @@ function sendScreenTo(g){
   if(g.scr)try{g.scr.close()}catch(e){}
   const hq=$('#qual').value==='1080';
   const call=peer.call(g.id,screen,{metadata:{kind:'screen'},sdpTransform:preferH264});g.scr=call;const pc=call.peerConnection,max=hq?9000000:4500000;
-  if(pc)pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState!=='connected')return;
-    for(const s of pc.getSenders()){if(!s.track||s.track.kind!=='video')continue;const p=s.getParameters();if(!p.encodings||!p.encodings.length)continue;p.encodings[0].maxBitrate=max;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=1;p.degradationPreference=hq?'maintain-resolution':'balanced';s.setParameters(p).catch(()=>{})}})}
+  if(pc)pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='connected')ajustaQual(g)})}
+/* cada pessoa escolhe a qualidade que recebe; a dona manda a tela do jeito que cada uma pediu */
+function ajustaQual(g){const pc=g.scr&&g.scr.peerConnection;if(!pc||!screen)return;const hq=$('#qual').value==='1080',fonte=hq?1080:720;
+  const v=screen.getVideoTracks()[0],alt=(v&&v.getSettings().height)||fonte,quer=g.qual&&g.qual!=='auto'?Math.min(+g.qual,fonte):fonte;
+  const max={1080:9000000,720:4500000,480:2000000}[quer]||4500000,escala=Math.max(1,alt/quer);
+  for(const s of pc.getSenders()){if(!s.track||s.track.kind!=='video')continue;const p=s.getParameters();if(!p.encodings||!p.encodings.length)continue;
+    p.encodings[0].maxBitrate=max;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=escala;p.degradationPreference=quer>=1080?'maintain-resolution':'balanced';s.setParameters(p).catch(()=>{})}}
 function stopScreen(quiet){
   if(screen)screen.getTracks().forEach(t=>t.stop());screen=null;
   for(const g of guests.values()){if(g.scr)try{g.scr.close()}catch(e){}g.scr=null}bcast({t:'screen-off'});
@@ -600,6 +671,7 @@ function knock(errEl,btn){
     else if(d.t==='welcome'){conn=c;hostVisto=Date.now();myAdmin=!!d.admin;partner={at:clean(d.at)||partner.at,emo:okEmo(d.emo),nome:cleanNome(d.nome),sala:cleanNome(d.sala)||partner.sala,trancada:!!d.trancada};pintaSalaId();
       status('Na sala de '+partner.emo+' @'+partner.at,'ok');sys(myAdmin?'Você entrou na sua sala como admin 👑':'Você entrou na sala de @'+partner.at+' 💕');
       if(myAdmin){$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;aplicaModo(false)}else gotCtrl(false);
+      send({t:'qual',v:$('#qualVer').value});send({t:'mudo',v:!micReal||micMudo});querJogar=false;pintaQuer();
       if(!$('#vid').srcObject)idle('Você está na sala!','Esperando a tela aparecer.')}
     else if(d.t==='denied'&&d.senha){try{sessionStorage.setItem('salinha-erro',JSON.stringify({sala:partner.sala,msg:String(d.why||'').slice(0,80)}))}catch(e){}$('#sair').click()}
     else if(d.t==='denied'){voltaMenu(String(d.why||'Pedido recusado.').slice(0,120))}
@@ -614,16 +686,18 @@ function knock(errEl,btn){
 let hostVisto=0;
 setInterval(()=>{if(conn&&!isHost()&&Date.now()-hostVisto>16000){try{conn.close()}catch(e){}const c=conn;conn=null;if(c&&c._fechar)c._fechar('caiu')}},4000);
 function handle(d){
-  hostVisto=Date.now();if(d.t==='ping'){send({t:'pong'});return}if(d.t==='fechou'){const c=conn;conn=null;if(c&&c._fechar)c._fechar();return}
+  hostVisto=Date.now();if(d.t==='ping'){send({t:'pong'});return}if(d.t==='eco'){mostraLat(performance.now()-d.ts);return}if(d.t==='fechou'){const c=conn;conn=null;if(c&&c._fechar)c._fechar();return}
   if(d.t==='chat'){const f=d.from||{};msg({at:clean(f.at)||'?',emo:okEmo(f.emo),nome:cleanNome(f.nome)},String(d.text||'').slice(0,500),false)}
   else if(d.t==='screen-off')screenOff();
   else if(d.t==='sobe'){if(mic&&!(upCall&&upCall.open)){upCall=peer.call(target,mic,{metadata:{kind:'up'}})}}
   else if(d.t==='people'&&Array.isArray(d.list))onPeople(d.list);
   else if(d.t==='reqs'&&myAdmin&&Array.isArray(d.list)){reqs=d.list.slice(0,10).map(r=>({id:String(r.id||''),at:clean(r.at),emo:okEmo(r.emo),nome:cleanNome(r.nome)}));renderReq()}}
 function onPeople(list){
-  people=list.slice(0,10).map(p=>({id:String(p.id||''),at:clean(p.at),emo:okEmo(p.emo),nome:cleanNome(p.nome),host:!!p.host,station:!!p.station,console:!!p.console,admin:!!p.admin,ctrl:!!p.ctrl}));
+  const queriam=new Set(people.filter(p=>p.quer).map(p=>p.id));
+  people=list.slice(0,10).map(p=>({id:String(p.id||''),at:clean(p.at),emo:okEmo(p.emo),nome:cleanNome(p.nome),host:!!p.host,station:!!p.station,console:!!p.console,admin:!!p.admin,ctrl:!!p.ctrl,mudo:!!p.mudo,quer:!!p.quer}));
+  if(myAdmin)for(const p of people)if(p.quer&&!p.ctrl&&!queriam.has(p.id)){sys('✋ @'+p.at+' quer jogar.');toast('✋ @'+p.at+' quer jogar');avisoSom()}
   const dona=people.find(p=>p.host),antes=hostConsole;hostConsole=!!(dona&&dona.console);
-  renderPeople(people);aplicaModo(antes!==hostConsole);
+  renderPeople(people);aplicaModo(antes!==hostConsole);aplicaVol();
   const me=people.find(p=>p.id===peer.id),on=!!(me&&me.ctrl);if(on!==ctrlOn&&!myAdmin){gotCtrl(on);sys(on?'🎮 O controle é seu!':'O controle saiu de você.')}
   const others=people.filter(p=>!p.host&&p.id!==peer.id);
   for(const [id,v] of vcalls)if(!others.some(p=>p.id===id)){try{v.close()}catch(e){}vcalls.delete(id);dropAudio(id)}
@@ -640,7 +714,7 @@ function dicaRede(){return rede?' Este aparelho está no Wi-Fi '+rede+'. Compare
 /* ---------- voz e áudio (microfone, engrenagem) ---------- */
 let micMudo=false,audCtx=null,audAn=null,audRaf=0;
 function audPrefs(){const id=store.get('salinha-mic',''),c={echoCancellation:store.get('salinha-eco',true),noiseSuppression:store.get('salinha-ruido',true),autoGainControl:true};if(id)c.deviceId={ideal:id};return c}
-function pintaMic(){const b=$('#micBtn'),on=micReal&&!micMudo;b.className='ico'+(on?' on':'');b.setAttribute('aria-pressed',String(on));
+function pintaMic(){const b=$('#micBtn'),on=micReal&&!micMudo;if(peer){if(isHost())syncAll();else if(conn)send({t:'mudo',v:!on})}b.className='ico'+(on?' on':'');b.setAttribute('aria-pressed',String(on));
   const t=!micReal?'Microfone não liberado (clique pra liberar)':micMudo?'Microfone mudo (clique ou aperte M)':'Microfone ligado (clique ou aperte M pra mutar)';b.title=t;b.setAttribute('aria-label',t)}
 function saida(el){const id=store.get('salinha-saida','');if(id&&el&&el.setSinkId)el.setSinkId(id).catch(()=>{})}
 /* troca o microfone em todas as ligações, sem cair */
@@ -649,7 +723,7 @@ async function trocaMic(){if(!peer||(isHost()&&estacao))return;let novo;
   const velho=mic&&mic.getAudioTracks()[0],t=novo.getAudioTracks()[0];t.enabled=!micMudo;
   const conns=peer.connections||{};for(const k in conns)for(const c of conns[k]){const pc=c.peerConnection;if(c.type!=='media'||!pc)continue;
     for(const sd of pc.getSenders())if(sd.track&&sd.track===velho)sd.replaceTrack(t).catch(()=>{})}
-  if(mic)mic.getTracks().forEach(x=>x.stop());mic=novo;const era=micReal;micReal=true;pintaMic();medidor();listaAud();
+  if(mic)mic.getTracks().forEach(x=>x.stop());mic=novo;const era=micReal;micReal=true;pintaMic();analisa('eu',mic);medidor();listaAud();
   if(!era){toast('Microfone liberado!');sys('🎙️ Microfone liberado.')}}
 async function listaAud(){if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;let ds=[];try{ds=await navigator.mediaDevices.enumerateDevices()}catch(e){}
   const nome=(d,i,tipo)=>d.label||(tipo+' '+(i+1)),usado=mic&&mic.getAudioTracks()[0]&&mic.getAudioTracks()[0].getSettings().deviceId;
@@ -675,13 +749,71 @@ $('#audRuido').onchange=e=>{store.set('salinha-ruido',e.target.checked);trocaMic
 $('#audEco').onchange=e=>{store.set('salinha-eco',e.target.checked);trocaMic()};
 $('#audVol').oninput=e=>{$('#volVoz').value=e.target.value;$('#volVoz').dispatchEvent(new Event('input'))};
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{if(!$('#audBox').hidden)listaAud()});
+/* ---------- quem está falando, volume de cada pessoa ---------- */
+const falando=new Set(),analises=new Map();let falaCtx=null,volAberto='';
+function ctxSom(){try{falaCtx=falaCtx||new AudioContext();if(falaCtx.state==='suspended')falaCtx.resume()}catch(e){}return falaCtx}
+document.addEventListener('pointerdown',()=>ctxSom(),{capture:true});
+function analisa(id,stream){paraAnalise(id);const c=ctxSom();if(!c||!stream||!stream.getAudioTracks().length)return;
+  try{const src=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=512;src.connect(an);analises.set(id,{src,an,buf:new Uint8Array(512),ult:0})}catch(e){}}
+function paraAnalise(id){const x=analises.get(id);if(x)try{x.src.disconnect()}catch(e){}analises.delete(id);if(falando.delete(id==='eu'&&peer?peer.id:id))pintaFala()}
+setInterval(()=>{if(!peer||!analises.size)return;let mudou=false;const agora=Date.now();
+  for(const [id,x] of analises){x.an.getByteTimeDomainData(x.buf);let m=0;for(const v of x.buf)m=Math.max(m,Math.abs(v-128));
+    const quem=id==='eu'?peer.id:id,ativo=id==='eu'?(m>10&&micReal&&!micMudo):m>6;if(ativo)x.ult=agora;const fala=agora-x.ult<350;
+    if(fala!==falando.has(quem)){fala?falando.add(quem):falando.delete(quem);mudou=true}}
+  if(mudou)pintaFala()},100);
+function pintaFala(){for(const r of $('#ppl').querySelectorAll('.pp'))r.classList.toggle('fala',falando.has(r.dataset.id))}
+const volDe=at=>{const v=store.get('salinha-vol-pessoa',{})[at];return Number.isFinite(v)?Math.max(0,Math.min(1,v)):1};
+function atDe(id){if(isHost()){const g=guests.get(id);return g?g.at:''}const p=people.find(x=>x.id===id);return p?p.at:''}
+function aplicaVol(){const g=+$('#volVoz').value;for(const [id,a] of audios)a.volume=Math.max(0,Math.min(1,g*volDe(atDe(id))))}
+/* ---------- aviso de mensagem nova ---------- */
+let naoLidas=0;const tituloBase=document.title;
+function avisoSom(){const c=ctxSom();if(!c)return;try{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(880,c.currentTime);o.frequency.setValueAtTime(1175,c.currentTime+.09);
+  g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.12,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.22);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.24)}catch(e){}}
+function novaMsg(){if(!document.hidden&&document.hasFocus())return;naoLidas++;document.title='('+naoLidas+') '+tituloBase;avisoSom();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+function zeraLidas(){if(!naoLidas)return;naoLidas=0;document.title=tituloBase}
+addEventListener('focus',zeraLidas);document.addEventListener('visibilitychange',()=>{if(!document.hidden)zeraLidas()});
+/* ---------- pedir o controle ---------- */
+let querJogar=false;
+function pintaQuer(){const b=$('#querBtn');b.hidden=isHost()||myAdmin||!hostConsole||ctrlOn||!conn;b.className=querJogar?'on':'';b.textContent=querJogar?'✋ Pedido enviado (cancelar)':'✋ Quero jogar'}
+$('#querBtn').onclick=()=>{querJogar=!querJogar;send({t:'quer',v:querJogar});pintaQuer();if(querJogar)toast('Pedido enviado pra @'+partner.at)};
+/* ---------- instalar como aplicativo ---------- */
+let instalaEv=null;
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalaEv=e;$('#instalar').hidden=false});
+addEventListener('appinstalled',()=>{instalaEv=null;$('#instalar').hidden=true;toast('Salinha instalada! Procure o ícone na tela inicial')});
+$('#instalar').onclick=async()=>{if(!instalaEv)return;instalaEv.prompt();try{await instalaEv.userChoice}catch(e){}instalaEv=null;$('#instalar').hidden=true};
+/* ---------- recuperar a conta com o Google, trocar a senha ---------- */
+const googleProv=()=>new firebase.auth.GoogleAuthProvider();
+const temGoogle=u=>!!(u&&(u.providerData||[]).find(p=>p&&p.providerId==='google.com'));
+function erroGoogle(e){const c=(e&&e.code)||'';return {'auth/popup-closed-by-user':'Você fechou a janela do Google.','auth/cancelled-popup-request':'Você fechou a janela do Google.',
+  'auth/popup-blocked':'O navegador bloqueou a janela do Google. Permita pop-ups pra este site e tente de novo.','auth/operation-not-allowed':'O login com Google ainda não está ligado no Firebase (Authentication > Método de login > Google).',
+  'auth/unauthorized-domain':'Este site ainda não está autorizado no Firebase (Authentication > Configurações > Domínios autorizados).','auth/credential-already-in-use':'Essa conta do Google já está ligada a outro @.',
+  'auth/provider-already-linked':'Sua conta já está ligada a um Google.','auth/requires-recent-login':'Por segurança, saia da conta, entre de novo e tente outra vez.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.'}[c]||'Não deu certo ('+(c||'erro')+').'}
+function pintaGoogle(){const u=auth&&auth.currentUser,g=temGoogle(u)&&u.providerData.find(p=>p.providerId==='google.com');
+  $('#pfGTxt').textContent=g?'✅ Sua conta está ligada ao Google'+(g.email?' ('+g.email+')':'')+'. Se esquecer a senha, é só entrar com ele.':'Ligue sua conta a um Google: se um dia esquecer a senha, você entra com ele e cria uma nova.';
+  $('#pfGBtn').textContent=g?'Desligar do Google':'Ligar ao meu Google'}
+$('#pfGoogle').onclick=async()=>{const u=auth&&auth.currentUser;if(!u)return;$('#pfErr').textContent='';$('#pfGoogle').disabled=true;
+  try{if(temGoogle(u)){await u.unlink('google.com');toast('Conta desligada do Google')}else{await u.linkWithPopup(googleProv());toast('Conta ligada ao Google ✓')}try{await u.reload()}catch(e){}pintaGoogle()}
+  catch(e){$('#pfErr').textContent=erroGoogle(e)}finally{$('#pfGoogle').disabled=false}};
+function abreSenha(txt){$('#snTxt').textContent=txt;$('#snA').value='';$('#snB').value='';$('#snErr').textContent='';$('#senhaBox').hidden=false;$('#snA').focus()}
+$('#pfSenha').onclick=()=>{$('#perfBox').hidden=true;abreSenha('Escolha a nova senha da conta @'+prof.at+'.')};
+$('#snClose').onclick=()=>{$('#senhaBox').hidden=true};
+$('#snGo').onclick=async()=>{const a=$('#snA').value,er=t=>{$('#snErr').textContent=t};if(a.length<6)return er('A senha precisa de pelo menos 6 caracteres.');if(a!==$('#snB').value)return er('As duas senhas não estão iguais.');
+  $('#snGo').disabled=true;try{await auth.currentUser.updatePassword(a);$('#senhaBox').hidden=true;toast('Senha trocada ✓')}catch(e){er(erroGoogle(e))}finally{$('#snGo').disabled=false}};
+$('#cEsqueci').onclick=()=>{$('#cRecupera').hidden=!$('#cRecupera').hidden};
+$('#cGoogle').onclick=async()=>{const er=t=>{$('#cErr').textContent=t};er('');if(!auth)return;$('#cGoogle').disabled=true;
+  try{const r=await auth.signInWithPopup(googleProv()),u=r.user,email=String(u&&u.email||'').toLowerCase();
+    if(!email.endsWith(DOM)){const novo=r.additionalUserInfo&&r.additionalUserInfo.isNewUser;try{if(novo)await u.delete();else await auth.signOut()}catch(e){try{await auth.signOut()}catch(x){}}
+      return er('Essa conta do Google não está ligada a nenhum @ da Salinha.')}
+    $('#cRecupera').hidden=true;setTimeout(()=>abreSenha('Você entrou com o Google na conta @'+clean(email.split('@')[0])+'. Crie uma senha nova pra entrar com @ e senha de novo.'),600)}
+  catch(e){er(erroGoogle(e))}finally{$('#cGoogle').disabled=false}};
 window.__salinhaDbg=()=>({vcalls,relays});
 function vigia(v,p){let feito=false;const falhou=()=>{if(feito||relayed.has(p.id))return;feito=true;clearTimeout(t);relayed.add(p.id);
     try{v.close()}catch(e){}send({t:'relay',com:p.id});sys('🔁 A voz com @'+p.at+' vai passar pela sala (a rede não deixou ligar direto).')};
   const t=setTimeout(()=>{const pc=v.peerConnection,st=pc&&pc.iceConnectionState;if(window.__salinhaSemDireto||!(st==='connected'||st==='completed'))falhou()},12000);
   v.on('close',()=>{feito=true;clearTimeout(t)});const pc=v.peerConnection;if(pc)pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed')falhou()})}
-function gotCtrl(on){ctrlOn=on;$('#play').disabled=!on;if(!on)stopPlay();
-  $('#helper').textContent=!hostConsole?'':on?'🎮 O controle é seu! Clique em “Modo jogar” (ou dê dois cliques na tela). O mouse vira a câmera. Esc pra sair.':'Quando @'+partner.at+' te der o controle, o botão “Modo jogar” acende.'}
+function gotCtrl(on){ctrlOn=on;if(on)querJogar=false;pintaQuer();$('#touchBtn').hidden=!on||!toque;if(!on)tpadLiga(false);$('#play').disabled=!on;if(!on){stopPlay();padNeutro()}baixoAtraso();medeLat();
+  $('#helper').textContent=!hostConsole?'':on?(gpAtivo()?'🎮 O controle é seu! Pode jogar com o seu controle ('+gpNome()+').':'🎮 O controle é seu! Ligue um controle no seu PC e já pode jogar, ou clique em “Modo jogar” pra usar teclado e mouse (Esc sai).'):'Quando @'+partner.at+' te der o controle, você joga com o seu controle ou com teclado e mouse.'}
 function showRemote(s){const el=$('#vid');el.srcObject=s;saida(el);el.muted=false;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo da sala de @'+partner.at);
   el.play().catch(()=>$('#som').classList.add('show'));sys('A tela apareceu!')}
 function screenOff(){if(isHost())return;$('#vid').srcObject=null;badge('');stopPlay();if(conn)idle('Tela pausada','A tela vai aparecer aqui quando ela compartilhar de novo.')}
@@ -697,15 +829,21 @@ $('#copiaConvite').onclick=async()=>{const link=location.origin+location.pathnam
 function renderPeople(list){const box=$('#ppl');box.textContent='';
   if(!list.length){const p=document.createElement('p');p.className='hint';p.textContent='Ninguém por aqui ainda.';box.append(p);return}
   const myId=peer?peer.id:'';
-  for(const p of list){const row=document.createElement('div');row.className='pp';
-    const n=document.createElement('span');n.textContent=p.emo+' '+label(p);row.append(n);
+  for(const p of list){const row=document.createElement('div');row.className='pp'+(falando.has(p.id)?' fala':'');row.dataset.id=p.id;
+    const n=document.createElement('span');n.className='nm';const em=document.createElement('span');em.className='em';em.textContent=p.emo;n.append(em,label(p));row.append(n);
     const tag=(t,c)=>{const s=document.createElement('span');s.className='tag'+(c?' c':'');s.textContent=t;row.append(s)};
     if(p.id===myId)tag('você');if(p.host)tag(p.station?'🖥️ estação':'👑 dona');if(p.admin)tag('👑 admin');if(p.ctrl)tag('🎮 com o controle',true);
+    if(p.mudo&&!(p.host&&p.station))tag('🔇');if(p.quer&&!p.ctrl)tag('✋ quer jogar',true);
+    const temVoz=p.id!==myId&&!(p.host&&p.station);if(temVoz){const vb=document.createElement('button');vb.type='button';vb.className='vbtn';vb.dataset.vol=p.id;vb.title='Volume de @'+p.at;vb.textContent=volDe(p.at)<1?'🔉':'🔊';row.append(vb)}
     if(amAdmin()&&!p.host&&!p.admin){const acts=document.createElement('div');acts.className='acts';
       const b=(t,a,cls)=>{const x=document.createElement('button');x.type='button';x.textContent=t;x.dataset.a=a;x.dataset.id=p.id;if(cls)x.className=cls;acts.append(x)};
       if(consoleAtivo())p.ctrl?b('Pegar controle','unctrl'):b('Dar controle','ctrl','on');b('Tirar','kick');row.append(acts)}
-    box.append(row)}}
-$('#ppl').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;act(b.dataset.a,b.dataset.id)});
+    box.append(row);
+    if(temVoz&&volAberto===p.id){const l=document.createElement('label');l.className='pvol';l.append('Volume de @'+p.at);const r=document.createElement('input');r.type='range';r.min='0';r.max='1';r.step='0.05';r.value=String(volDe(p.at));r.dataset.at=p.at;r.setAttribute('aria-label','Volume de @'+p.at);l.append(r);box.append(l)}}}
+$('#ppl').addEventListener('click',e=>{const v=e.target.closest('button[data-vol]');if(v){volAberto=volAberto===v.dataset.vol?'':v.dataset.vol;renderPeople(isHost()?peopleList():people);return}
+  const b=e.target.closest('button[data-a]');if(!b)return;act(b.dataset.a,b.dataset.id)});
+$('#ppl').addEventListener('input',e=>{const r=e.target.closest('.pvol input');if(!r)return;const m=store.get('salinha-vol-pessoa',{});m[r.dataset.at]=+r.value;store.set('salinha-vol-pessoa',m);aplicaVol();
+  const vb=[...$('#ppl').querySelectorAll('button[data-vol]')].find(x=>x.dataset.vol===volAberto);if(vb)vb.textContent=+r.value<1?'🔉':'🔊'});
 function act(a,id){if(isHost())doAct(a,id);else if(myAdmin)send({t:'act',a,id})}
 function renderReq(){const r=amAdmin()&&reqs[0];$('#req').hidden=!r;if(r)$('#reqT').textContent=r.emo+' '+label(r)+' quer entrar na sala'+(reqs.length>1?' (+'+(reqs.length-1)+')':'')}
 $('#reqY').onclick=()=>{const r=reqs[0];if(r)act('accept',r.id)};
@@ -741,6 +879,55 @@ function padState(){const m=carro?cfg.carro:cfg.pe,on=id=>(m[id]||[]).some(k=>he
 function pushPad(){const s=playing?padState():{b:[],lx:0,ly:0,rx:0,ry:0},j=JSON.stringify(s);if(j!==lastPad){lastPad=j;send({t:'pad',...s})}
   showKeys(playing?[...held].map(keyName):[],'Você está apertando:')}
 
+/* ---------- controle de verdade (Xbox, PlayStation ou genérico) no aparelho de quem joga ---------- */
+const GP_BOT=['CROSS','CIRCLE','SQUARE','TRIANGLE','L1','R1','L2','R2','CREATE','OPTIONS','L3','R3','DUP','DDOWN','DLEFT','DRIGHT','PS','TOUCHPAD'];
+let gpUlt='',gpVisto=0;
+const gpLista=()=>{try{return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(g=>g&&g.connected)}catch(e){return []}};
+const gpAtivo=()=>gpLista().length>0;
+function gpNome(){const g=gpLista()[0];if(!g)return '';const n=g.id.toLowerCase();return /045e|xbox|xinput/.test(n)?'Xbox':/054c|dualsense|dualshock|playstation|wireless controller/.test(n)?'PlayStation':'controle'}
+function gpEstado(g){const zona=v=>Math.abs(v)<0.12?0:Math.round(v*100)/100,bt=g.buttons||[],ax=g.axes||[],b=[];
+  GP_BOT.forEach((id,i)=>{const x=bt[i];if(x&&(x.pressed||x.value>0.5))b.push(id)});
+  const val=i=>bt[i]?Math.round((bt[i].value||(bt[i].pressed?1:0))*100)/100:0;
+  return {b,lx:zona(ax[0]||0),ly:zona(ax[1]||0),rx:zona(ax[2]||0),ry:zona(ax[3]||0),lt:val(6),rt:val(7)}}
+function padNeutro(){gpUlt='';if(conn)send({t:'pad',b:[],lx:0,ly:0,rx:0,ry:0,lt:0,rt:0})}
+/* ---------- controle na tela (celular) ---------- */
+const toque=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+let tpadOn=false;const tBot=new Set(),tStk={L:{x:0,y:0},R:{x:0,y:0}};
+function tEstado(){const z=v=>Math.round(v*100)/100;return {b:[...tBot],lx:z(tStk.L.x),ly:z(tStk.L.y),rx:z(tStk.R.x),ry:z(tStk.R.y),lt:tBot.has('L2')?1:0,rt:tBot.has('R2')?1:0}}
+function tpadTam(){const st=$('#stage'),u=Math.min(st.clientWidth,st.clientHeight*1.6)/100;$('#tpad').style.setProperty('--u',Math.max(2.2,u*.62)+'px')}
+new ResizeObserver(()=>{if(tpadOn)tpadTam()}).observe($('#stage'));
+async function tpadLiga(on){tpadOn=on;$('#tpad').hidden=!on;$('#stage').classList.toggle('comtpad',on);$('#touchBtn').textContent=on?'📱 Fechar controle na tela':'📱 Controle na tela';tBot.clear();tStk.L={x:0,y:0};tStk.R={x:0,y:0};
+  for(const k of $('#tpad').querySelectorAll('.stk i'))k.style.transform='';for(const b of $('#tpad').querySelectorAll('.tb.on'))b.classList.remove('on');
+  if(on){if(!document.fullscreenElement)try{await $('#stage').requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}tpadTam();setTimeout(tpadTam,300)}
+  else{try{screen.orientation.unlock()}catch(e){}if(document.fullscreenElement===$('#stage'))document.exitFullscreen().catch(()=>{});padNeutro()}}
+$('#touchBtn').onclick=()=>tpadLiga(!tpadOn);$('#tpadSai').onclick=e=>{e.stopPropagation();tpadLiga(false)};
+const tDedos=new Map();
+$('#tpad').addEventListener('pointerdown',e=>{const stk=e.target.closest('.stk'),b=e.target.closest('.tb[data-b]');if(!stk&&!b)return;e.preventDefault();
+  try{e.target.setPointerCapture(e.pointerId)}catch(x){}
+  if(b){tBot.add(b.dataset.b);b.classList.add('on');tDedos.set(e.pointerId,{b});try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}return}
+  const r=stk.getBoundingClientRect();tDedos.set(e.pointerId,{stk,lado:stk.dataset.stk,cx:r.left+r.width/2,cy:r.top+r.height/2,raio:r.width/2,t:Date.now(),mov:0});tMove(e)});
+function tMove(e){const d=tDedos.get(e.pointerId);if(!d||!d.stk)return;let x=(e.clientX-d.cx)/d.raio,y=(e.clientY-d.cy)/d.raio;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}
+  d.mov=Math.max(d.mov,m);const z=Math.hypot(x,y)<.1;tStk[d.lado]={x:z?0:x,y:z?0:y};d.stk.firstElementChild.style.transform='translate('+(x*d.raio*.62)+'px,'+(y*d.raio*.62)+'px)'}
+$('#tpad').addEventListener('pointermove',e=>{if(tDedos.has(e.pointerId)){e.preventDefault();tMove(e)}});
+function tSolta(e){const d=tDedos.get(e.pointerId);if(!d)return;tDedos.delete(e.pointerId);
+  if(d.b){if(![...tDedos.values()].some(o=>o.b&&o.b.dataset.b===d.b.dataset.b)){tBot.delete(d.b.dataset.b);d.b.classList.remove('on')}return}
+  tStk[d.lado]={x:0,y:0};d.stk.firstElementChild.style.transform='';
+  if(Date.now()-d.t<220&&d.mov<.25){const id=d.lado==='L'?'L3':'R3';tBot.add(id);setTimeout(()=>tBot.delete(id),140)}}
+for(const ev of ['pointerup','pointercancel'])$('#tpad').addEventListener(ev,tSolta);
+document.addEventListener('fullscreenchange',()=>{if(tpadOn)setTimeout(tpadTam,100)});
+function gpLoop(){const lista=gpLista();
+  if(ctrlOn&&!playing&&conn&&(tpadOn||lista.length)){const st=tpadOn?tEstado():gpEstado(lista[0]),j=JSON.stringify(st);
+    if(j!==gpUlt){gpUlt=j;send({t:'pad',...st});showKeys(st.b.map(x=>SYM[x]).concat(st.lx||st.ly?['andando']:[]),'Você está apertando:')}}
+  requestAnimationFrame(gpLoop)}
+requestAnimationFrame(gpLoop);
+addEventListener('gamepadconnected',()=>{toast('🎮 Controle de '+gpNome()+' conectado');if(!isHost())gotCtrl(ctrlOn)});
+addEventListener('gamepaddisconnected',()=>{toast('Controle desconectado');if(ctrlOn)padNeutro();if(!isHost())gotCtrl(ctrlOn)});
+/* com o controle na mão, a tela chega com o menor atraso possível */
+function baixoAtraso(){const pc=scrCall&&scrCall.peerConnection;if(!pc)return;for(const r of pc.getReceivers()){try{if('jitterBufferTarget' in r)r.jitterBufferTarget=ctrlOn?0:null;if('playoutDelayHint' in r)r.playoutDelayHint=ctrlOn?0:null}catch(e){}}}
+/* atraso da rede até a sala, medido enquanto o controle está com você */
+let latT=null;
+function medeLat(){clearInterval(latT);if(!ctrlOn||isHost()){$('#lat').hidden=true;return}const ping=()=>{if(conn)send({t:'eco',ts:performance.now()})};ping();latT=setInterval(ping,2000)}
+function mostraLat(ms){if(!ctrlOn)return;const e=$('#lat'),v=Math.round(ms);e.hidden=false;e.textContent='📶 '+v+' ms';e.className='lat '+(v<80?'ok':v<160?'meio':'ruim');e.title='Tempo pro seu comando chegar na sala e voltar'}
 function startPlay(){if(!conn||!ctrlOn)return;closeCfg();playing=true;$('#play').textContent='Sair do modo jogar (Esc)';$('#play').className='on';playBadge();$('#play').blur();
   try{const r=$('#stage').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}
   clearInterval(mTimer);mTimer=setInterval(()=>{if(mAcc.x||mAcc.y){send({t:'m',x:Math.round(mAcc.x*cfg.sens),y:Math.round(mAcc.y*cfg.sens*(cfg.inv?-1:1))});mAcc={x:0,y:0}}},33);pushPad()}
@@ -814,14 +1001,14 @@ function helperTxt(t){ultimoHelper=t;if(isHost()&&modoConsole)$('#helper').textC
 function pintaModo(){const b=$('#modoBtn');b.textContent='🎮 Modo console: '+(modoConsole?'ligado':'desligado');b.className=modoConsole?'on':'';
   $('#helper').textContent=modoConsole?ultimoHelper:''}
 $('#modoBtn').onclick=()=>{modoConsole=!modoConsole;store.set('salinha-modo-console',modoConsole);if(!modoConsole&&ctrlId){ctrlId=null;releaseAllRemote()}
-  sys(modoConsole?'🎮 Modo console ligado: agora dá pra dar o controle a quem está na sala (precisa do controle virtual rodando neste computador).':'Modo console desligado: a sala só compartilha a tela.');pintaModo();syncAll()};
+  sys(modoConsole?'🎮 Modo console ligado: agora dá pra dar o controle a quem está na sala (precisa do controle virtual aberto neste computador).':'Modo console desligado: a sala só compartilha a tela.');pintaModo();syncAll()};
 /* quem entra: mostra ou esconde os botões de jogar conforme o modo da sala */
 function aplicaModo(mudou){
   if(myAdmin){$('#helper').textContent='Você é a admin: aceite pedidos'+(hostConsole?' e use “Dar controle” na lista “Na sala”.':' na lista “Na sala”.');return}
   $('#play').hidden=!hostConsole;$('#cfgBtn').hidden=!hostConsole;$('.cola').hidden=!hostConsole;if(!hostConsole&&playing)stopPlay();
-  gotCtrl(ctrlOn);if(mudou)sys(hostConsole?'🎮 A dona ligou o modo console: quando ela te der o controle, dá pra jogar pelo teclado.':'O modo console foi desligado.')}
+  gotCtrl(ctrlOn);if(mudou)sys(hostConsole?'🎮 A dona ligou o modo console: quando ela te der o controle, dá pra jogar com um controle ou com teclado e mouse. Se quiser jogar, clique em “✋ Quero jogar”.':'O modo console foi desligado.')}
 function helperLoop(){
-  const off='Controle virtual: o Iniciar controle.bat ainda não está rodando neste computador.';
+  const off='Controle virtual: o SalinhaControle.exe ainda não está aberto neste computador.';
   helperTxt(off);
   const tick=()=>{if(ws&&ws.readyState<2)return;
     try{ws=new WebSocket('ws://127.0.0.1:8765');ws.onopen=()=>{helperTxt('🎮 Controle virtual ligado: quem estiver com o controle já mexe no jogo.')};ws.onclose=()=>{helperTxt(off)}}catch(e){}};
@@ -829,14 +1016,14 @@ function helperLoop(){
 
 /* ---------- comum ---------- */
 function idle(t,p){$('#idle').hidden=false;$('#idleT').textContent=t;$('#idleP').textContent=p||''}
-function msg(who,text,mine){const d=document.createElement('div');d.className='m'+(mine?' me':'');const b=document.createElement('b');b.textContent=who.emo+' @'+who.at;d.append(b,document.createTextNode(text));addEl(d)}
+function msg(who,text,mine){if(!mine)novaMsg();const d=document.createElement('div');d.className='m'+(mine?' me':'');const b=document.createElement('b');b.textContent=who.emo+' @'+who.at;d.append(b,document.createTextNode(text));addEl(d)}
 function sys(t){const d=document.createElement('div');d.className='sys';d.textContent=t;addEl(d)}
 function addEl(d){const m=$('#msgs');m.append(d);m.scrollTop=m.scrollHeight}
 function attachVoice(call,id){call.on('stream',s=>{let a=audios.get(id);if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.append(a);audios.set(id,a)}
-  a.srcObject=s;a.volume=+$('#volVoz').value;saida(a);a.play().catch(()=>$('#som').classList.add('show'))})}
-function dropAudio(id){const a=audios.get(id);if(!a)return;a.srcObject=null;a.remove();audios.delete(id)}
+  a.srcObject=s;saida(a);aplicaVol();analisa(id,s);a.play().catch(()=>$('#som').classList.add('show'))})}
+function dropAudio(id){paraAnalise(id);const a=audios.get(id);if(!a)return;a.srcObject=null;a.remove();audios.delete(id)}
 function badge(t,hot){const b=$('#badge');b.textContent=t;b.className='badge'+(t?' show':'')+(hot?' play':'')}
-$('#volVoz').oninput=e=>{for(const a of audios.values())a.volume=+e.target.value;$('#audVol').value=e.target.value};
+$('#volVoz').oninput=e=>{aplicaVol();$('#audVol').value=e.target.value};
 $('#micBtn').onclick=()=>{if(!micReal){abreAud();return}micMudo=!micMudo;const t=mic&&mic.getAudioTracks()[0];if(t)t.enabled=!micMudo;pintaMic()};
 document.addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')&&!$('#sala').hidden&&!document.pointerLockElement&&!playing&&$('#cfgBox').hidden&&!$('#vozBox').hidden)$('#micBtn').click()});
 $('#full').onclick=()=>{const s=$('#stage');(document.fullscreenElement?document.exitFullscreen():s.requestFullscreen()).catch(()=>{})};
