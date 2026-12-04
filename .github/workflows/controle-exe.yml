@@ -1,7 +1,6 @@
-# Monta os programas de Windows da Salinha toda vez que algo neles muda:
-#   SalinhaInstalador.exe  instala a Salinha (atalho que abre como aplicativo) e, se quiser, o controle virtual
-#   SalinhaControle.exe    só o controle virtual, sem instalar nada
-# Os dois ficam em Releases > "Salinha para Windows".
+# Monta o instalador da Salinha para Windows toda vez que algo nele muda.
+# O SalinhaInstalador.exe instala a Salinha e o controle virtual juntos,
+# e fica em Releases > "Salinha para Windows".
 name: Salinha para Windows
 
 on:
@@ -61,15 +60,13 @@ jobs:
           if ! gh release view windows >/dev/null 2>&1; then
             gh release create windows \
               --title "Salinha para Windows" \
-              --notes "**SalinhaInstalador.exe**: instala a Salinha no computador (abre como aplicativo, sem a barra do navegador). No computador que transmite o console, escolha a opção com o controle virtual.
+              --notes "Baixe o **SalinhaInstalador.exe** e dê dois cliques. Ele instala a Salinha e o controle virtual.
 
-          **SalinhaControle.exe**: só o controle virtual, sem instalar nada.
-
-          Na primeira vez, o Windows pode mostrar \"O Windows protegeu o computador\": clique em Mais informações > Executar assim mesmo." \
+          Se o Windows mostrar \"O Windows protegeu o computador\", clique em Mais informações > Executar assim mesmo." \
               || gh release view windows >/dev/null
           fi
           for tentativa in 1 2 3; do
-            gh release upload windows dist/SalinhaInstalador.exe dist/SalinhaControle.exe --clobber && exit 0
+            gh release upload windows dist/SalinhaInstalador.exe --clobber && exit 0
             echo "Não deu pra enviar, tentando de novo..."; sleep 10
           done
           exit 1
