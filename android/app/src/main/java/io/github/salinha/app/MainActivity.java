@@ -1,6 +1,9 @@
 package io.github.salinha.app;
 
 import android.Manifest;
+import android.app.PictureInPictureParams;
+import android.content.res.Configuration;
+import android.util.Rational;
 import android.media.projection.MediaProjectionManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -50,6 +53,8 @@ public class MainActivity extends Activity {
     private JavaScriptReplyProxy ponte;
     private boolean binario;
     private int ladoPedido = 1280, fpsPedido = 30;
+    private boolean videoNaTela;
+    private int videoW = 16, videoH = 9;
 
     private WebView web;
     private FrameLayout raiz;
@@ -214,12 +219,58 @@ public class MainActivity extends Activity {
                 else requestPermissions(faltam.toArray(new String[0]), PEDIDO_TELA_PERMISSOES);
             } else if ("parar".equals(t)) {
                 TelaService.parar();
+            } else if ("video".equals(t)) {
+                videoNaTela = m.optBoolean("on");
+                videoW = Math.max(1, m.optInt("w", 16));
+                videoH = Math.max(1, m.optInt("h", 9));
+                atualizarJanelinha();
+            } else if ("pip".equals(t)) {
+                entrarNaJanelinha();
             } else if ("qualidade".equals(t)) {
                 TelaService.mudarQualidade(Math.max(480, Math.min(1920, m.optInt("max", 1280))));
             }
         } catch (Exception e) {
             // mensagem estranha: ignora
         }
+    }
+
+    /* ---------- janelinha (picture-in-picture) ---------- */
+    private PictureInPictureParams parametrosJanelinha() {
+        float r = videoW / (float) videoH;
+        r = Math.max(1f / 2.3f, Math.min(2.3f, r));
+        PictureInPictureParams.Builder b = new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(Math.round(r * 1000), 1000));
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(videoNaTela && !TelaService.ativo()).setSeamlessResizeEnabled(true);
+        return b.build();
+    }
+
+    private void atualizarJanelinha() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            setPictureInPictureParams(parametrosJanelinha());
+        } catch (Exception ignorado) {
+        }
+    }
+
+    private void entrarNaJanelinha() {
+        if (Build.VERSION.SDK_INT < 26 || isInPictureInPictureMode()) return;
+        try {
+            enterPictureInPictureMode(parametrosJanelinha());
+        } catch (Exception ignorado) {
+        }
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        // Android 12+ já entra sozinho (setAutoEnterEnabled); antes disso, entra aqui
+        if (Build.VERSION.SDK_INT < 31 && videoNaTela && !TelaService.ativo() && telaCheia == null) entrarNaJanelinha();
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean janelinha, Configuration nova) {
+        super.onPictureInPictureModeChanged(janelinha, nova);
+        if (ponte != null) ponte.postMessage("{\"t\":\"pip\",\"on\":" + janelinha + "}");
     }
 
     private void pedirCaptura() {
