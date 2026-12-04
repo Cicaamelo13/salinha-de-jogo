@@ -635,21 +635,58 @@ function semRelay(g){try{g.upc&&g.upc.close()}catch(e){}g.up=null;if(g.rin)for(c
   for(const k of [...relays])if(k.split('|').includes(g.id))relays.delete(k)}
 function doAct(a,id){if(a==='accept')accept(id,false);else if(a==='deny')deny(id);else if(a==='ctrl'){if(modoConsole)giveCtrl(id)}else if(a==='unctrl')giveCtrl(null);
   else if(a==='kick'){const g=guests.get(id);if(g&&!g.admin)kick(id)}}
+/* ---------- tela do celular (só no app de Android) ----------
+   O app captura a tela e o som e manda pra cá: quadros em JPEG e som em PCM.
+   Aqui eles viram um MediaStream comum, que a sala transmite do mesmo jeito que a tela do PC. */
+let telaNativaAtiva=false;
+function telaDoCelular(hq){return new Promise((ok,falha)=>{
+  const N=window.salinhaNativo,t0=performance.now();let resolvido=false,ocupado=false,tsSom=0,wv=null,wa=null,cv=null,cx=null,ac=null,dest=null,proxSom=0;
+  const temGerador=typeof MediaStreamTrackGenerator==='function'&&typeof VideoFrame==='function'&&typeof AudioData==='function';
+  const monta=(w,h)=>{
+    if(temGerador){const gv=new MediaStreamTrackGenerator({kind:'video'}),ga=new MediaStreamTrackGenerator({kind:'audio'});wv=gv.writable.getWriter();wa=ga.writable.getWriter();return new MediaStream([gv,ga])}
+    cv=document.createElement('canvas');cv.width=w;cv.height=h;cx=cv.getContext('2d');const st=cv.captureStream(30);
+    try{ac=new AudioContext({sampleRate:48000});dest=ac.createMediaStreamDestination();st.addTrack(dest.stream.getAudioTracks()[0])}catch(e){}
+    return st};
+  const quadro=async u=>{if(ocupado)return;ocupado=true;
+    try{const bmp=await createImageBitmap(new Blob([u.subarray(1)],{type:'image/jpeg'}));
+      if(wv){await wv.write(new VideoFrame(bmp,{timestamp:Math.round((performance.now()-t0)*1000)}));bmp.close()}
+      else if(cx){if(cv.width!==bmp.width||cv.height!==bmp.height){cv.width=bmp.width;cv.height=bmp.height}cx.drawImage(bmp,0,0);bmp.close()}}
+    catch(e){}finally{ocupado=false}};
+  const som=u=>{const b=u.slice(1).buffer,n=b.byteLength>>2;if(!n)return;
+    if(wa){try{wa.write(new AudioData({format:'s16',sampleRate:48000,numberOfChannels:2,numberOfFrames:n,timestamp:Math.round(tsSom),data:b})).catch(()=>{});tsSom+=n/48000*1e6}catch(e){}return}
+    if(!ac||!dest)return;const pcm=new Int16Array(b),buf=ac.createBuffer(2,n,48000),e0=buf.getChannelData(0),e1=buf.getChannelData(1);
+    for(let i=0;i<n;i++){e0[i]=pcm[2*i]/32768;e1[i]=pcm[2*i+1]/32768}
+    const src=ac.createBufferSource();src.buffer=buf;src.connect(dest);const t=Math.max(ac.currentTime+.05,proxSom);src.start(t);proxSom=t+n/48000};
+  N.onmessage=e=>{let d=e.data;
+    if(typeof d==='string'){
+      if(d.startsWith('b:'))d=Uint8Array.from(atob(d.slice(2)),c=>c.charCodeAt(0)).buffer;
+      else{let m;try{m=JSON.parse(d)}catch(x){return}
+        if(m.t==='pronto'&&!resolvido){resolvido=true;telaNativaAtiva=true;ok(monta(m.w,m.h))}
+        else if((m.t==='negado'||m.t==='erro')&&!resolvido){resolvido=true;falha(new Error(m.t==='negado'?'Compartilhamento cancelado.':(m.m||'Não deu pra compartilhar a tela.')))}
+        else if(m.t==='parou'){if(telaNativaAtiva){telaNativaAtiva=false;if(screen)stopScreen()}}
+        else if(m.t==='semSom')sys('O som do celular não vai junto (o Android ou o app não deixou). A tela e a sua voz continuam normais.');
+        return}}
+    if(!resolvido||!telaNativaAtiva)return;const u=new Uint8Array(d);if(u[0]===1)quadro(u);else if(u[0]===2)som(u)};
+  N.postMessage(JSON.stringify({t:'iniciar',max:hq?1920:1280,fps:30}));
+  setTimeout(()=>{if(!resolvido){resolvido=true;falha(new Error('O celular não respondeu. Tente de novo.'))}},90000)})}
 $('#share').onclick=async()=>{
   if(screen){stopScreen();return}
   const hq=$('#qual').value==='1080';
-  try{screen=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:60},width:{ideal:hq?1920:1280},height:{ideal:hq?1080:720}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,restrictOwnAudio:true},systemAudio:'include',selfBrowserSurface:'exclude'})}
-  catch(e){sys('Compartilhamento cancelado.');return}
+  if(window.salinhaNativo){
+    $('#share').disabled=true;try{screen=await telaDoCelular(hq)}catch(e){sys(e.message||'Compartilhamento cancelado.');return}finally{$('#share').disabled=false}}
+  else if(/Android|iPhone|iPad/i.test(navigator.userAgent)){sys('No celular, compartilhar a tela só funciona pelo app da Salinha para Android.');toast('Use o app da Salinha pra compartilhar a tela do celular');return}
+  else{try{screen=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:60},width:{ideal:hq?1920:1280},height:{ideal:hq?1080:720}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,restrictOwnAudio:true},systemAudio:'include',selfBrowserSurface:'exclude'})}
+  catch(e){sys('Compartilhamento cancelado.');return}}
   const v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
   v.onended=()=>stopScreen();
-  if(!screen.getAudioTracks().length)sys('Dica: o som não veio. Escolha “Tela inteira” e marque “Compartilhar áudio do sistema”.');
+  if(!screen.getAudioTracks().length&&!telaNativaAtiva)sys('Dica: o som não veio. Escolha “Tela inteira” e marque “Compartilhar áudio do sistema”.');
   const el=$('#vid');el.srcObject=screen;el.muted=true;el.play().catch(()=>{});$('#idle').hidden=true;
   badge('Transmitindo pra sala');$('#share').textContent='Parar de compartilhar';$('#share').className='on';
   for(const g of guests.values())sendScreenTo(g)};
 $('#qual').value=store.get('salinha-qualidade','1080')==='720'?'720':'1080';
 $('#qualVer').value=['auto','1080','720','480'].includes(store.get('salinha-qual-ver','auto'))?store.get('salinha-qual-ver','auto'):'auto';
 $('#qualVer').onchange=()=>{store.set('salinha-qual-ver',$('#qualVer').value);send({t:'qual',v:$('#qualVer').value});toast('Qualidade: '+$('#qualVer').selectedOptions[0].textContent.replace('Qualidade: ',''))};
-$('#qual').onchange=()=>{store.set('salinha-qualidade',$('#qual').value);if(!screen)return;const hq=$('#qual').value==='1080',v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
+$('#qual').onchange=()=>{store.set('salinha-qualidade',$('#qual').value);if(!screen)return;if(telaNativaAtiva)try{window.salinhaNativo.postMessage(JSON.stringify({t:'qualidade',max:$('#qual').value==='1080'?1920:1280}))}catch(e){}const hq=$('#qual').value==='1080',v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
   v.applyConstraints({width:{ideal:hq?1920:1280},height:{ideal:hq?1080:720},frameRate:{ideal:30}}).catch(()=>{});for(const g of guests.values())sendScreenTo(g)};
 /* prefere H.264: no Windows ele costuma usar a placa de vídeo, que comprime melhor gastando menos o processador */
 function preferH264(sdp){try{const L=sdp.split('\r\n'),mi=L.findIndex(l=>l.startsWith('m=video'));if(mi<0)return sdp;
@@ -667,6 +704,7 @@ function ajustaQual(g){const pc=g.scr&&g.scr.peerConnection;if(!pc||!screen)retu
   for(const s of pc.getSenders()){if(!s.track||s.track.kind!=='video')continue;const p=s.getParameters();if(!p.encodings||!p.encodings.length)continue;
     p.encodings[0].maxBitrate=max;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=escala;p.degradationPreference=quer>=1080?'maintain-resolution':'balanced';s.setParameters(p).catch(()=>{})}}
 function stopScreen(quiet){
+  if(telaNativaAtiva){telaNativaAtiva=false;try{window.salinhaNativo.postMessage(JSON.stringify({t:'parar'}))}catch(e){}}
   if(screen)screen.getTracks().forEach(t=>t.stop());screen=null;
   for(const g of guests.values()){if(g.scr)try{g.scr.close()}catch(e){}g.scr=null}bcast({t:'screen-off'});
   $('#vid').srcObject=null;badge('');$('#share').textContent='Compartilhar tela';$('#share').className='hot';
