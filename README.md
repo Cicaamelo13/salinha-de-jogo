@@ -180,7 +180,7 @@ HTML, CSS e JavaScript puros · [PeerJS](https://peerjs.com) e WebRTC · [Fireba
 
 ## Licença
 
-[MIT](LICENSE) © Cecília Mello
+[MIT](LICENSE) © Cecília Melo
 
 <br>
 
