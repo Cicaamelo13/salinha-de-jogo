@@ -1,6 +1,17 @@
 package io.github.salinha.app;
 
 import android.Manifest;
+import android.media.projection.MediaProjectionManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebMessageCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import org.json.JSONObject;
+import java.util.Collections;
+import java.util.concurrent.atomic.AtomicInteger;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -8,6 +19,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,6 +42,14 @@ import android.widget.FrameLayout;
 public class MainActivity extends Activity {
 
     private static final int PEDIDO_MICROFONE = 1;
+    private static final int PEDIDO_TELA_PERMISSOES = 2;
+    private static final int PEDIDO_CAPTURA = 3;
+
+    private final Handler principal = new Handler(Looper.getMainLooper());
+    private final AtomicInteger naFila = new AtomicInteger();
+    private JavaScriptReplyProxy ponte;
+    private boolean binario;
+    private int ladoPedido = 1280, fpsPedido = 30;
 
     private WebView web;
     private FrameLayout raiz;
@@ -114,8 +134,118 @@ public class MainActivity extends Activity {
             }
         });
 
+        prepararPonte();
+        if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+
         if (salvo != null) web.restoreState(salvo);
         else web.loadUrl(getString(R.string.salinha_url) + "?app=android");
+    }
+
+    /* ---------- compartilhar a tela do celular ----------
+       A página fala com o app pelo objeto "salinhaNativo" (só no site da Salinha).
+       Página -> app: {"t":"iniciar","max":1280,"fps":30} | {"t":"parar"} | {"t":"qualidade","max":1920}
+       App -> página: textos JSON ({"t":"pronto","w","h"}, "negado", "parou", "erro", "semSom")
+                      e pacotes binários: 1 + JPEG (quadro) ou 2 + PCM 48 kHz estéreo (som). */
+    private void prepararPonte() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+        binario = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
+        Uri casa = Uri.parse(getString(R.string.salinha_url));
+        String origem = casa.getScheme() + "://" + casa.getHost();
+        WebViewCompat.addWebMessageListener(web, "salinhaNativo", Collections.singleton(origem),
+                (view, mensagem, origemMsg, quadroPrincipal, resposta) -> {
+                    if (!quadroPrincipal || mensagem.getType() != WebMessageCompat.TYPE_STRING) return;
+                    ponte = resposta;
+                    tratarPedido(mensagem.getData());
+                });
+        TelaService.ouvinte = new TelaService.Ouvinte() {
+            @Override
+            public void quadro(byte[] jpeg) {
+                enviar(jpeg);
+            }
+
+            @Override
+            public void som(byte[] pcm) {
+                enviar(pcm);
+            }
+
+            @Override
+            public void aviso(String json) {
+                principal.post(() -> {
+                    if (ponte != null) ponte.postMessage(json);
+                });
+            }
+
+            @Override
+            public boolean ocupado() {
+                return naFila.get() > 2;
+            }
+        };
+    }
+
+    private void enviar(byte[] pacote) {
+        if (ponte == null) return;
+        naFila.incrementAndGet();
+        principal.post(() -> {
+            naFila.decrementAndGet();
+            if (ponte == null) return;
+            try {
+                if (binario) ponte.postMessage(pacote);
+                else ponte.postMessage("b:" + Base64.encodeToString(pacote, Base64.NO_WRAP));
+            } catch (Exception e) {
+                // página saiu
+            }
+        });
+    }
+
+    private void tratarPedido(String texto) {
+        try {
+            JSONObject m = new JSONObject(texto);
+            String t = m.optString("t");
+            if ("iniciar".equals(t)) {
+                ladoPedido = Math.max(480, Math.min(1920, m.optInt("max", 1280)));
+                fpsPedido = Math.max(10, Math.min(60, m.optInt("fps", 30)));
+                if (TelaService.ativo()) TelaService.parar();
+                java.util.List<String> faltam = new java.util.ArrayList<>();
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                    faltam.add(Manifest.permission.RECORD_AUDIO);
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    faltam.add(Manifest.permission.POST_NOTIFICATIONS);
+                if (faltam.isEmpty()) pedirCaptura();
+                else requestPermissions(faltam.toArray(new String[0]), PEDIDO_TELA_PERMISSOES);
+            } else if ("parar".equals(t)) {
+                TelaService.parar();
+            } else if ("qualidade".equals(t)) {
+                TelaService.mudarQualidade(Math.max(480, Math.min(1920, m.optInt("max", 1280))));
+            }
+        } catch (Exception e) {
+            // mensagem estranha: ignora
+        }
+    }
+
+    private void pedirCaptura() {
+        MediaProjectionManager gerente = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+        try {
+            startActivityForResult(gerente.createScreenCaptureIntent(), PEDIDO_CAPTURA);
+        } catch (Exception e) {
+            if (ponte != null) ponte.postMessage("{\"t\":\"erro\",\"m\":\"Este celular não deixa capturar a tela.\"}");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int codigo, int resultado, Intent dados) {
+        super.onActivityResult(codigo, resultado, dados);
+        if (codigo != PEDIDO_CAPTURA) return;
+        if (resultado != RESULT_OK || dados == null) {
+            if (ponte != null) ponte.postMessage("{\"t\":\"negado\"}");
+            return;
+        }
+        Intent servico = new Intent(this, TelaService.class)
+                .putExtra(TelaService.EXTRA_CODIGO, resultado)
+                .putExtra(TelaService.EXTRA_DADOS, dados)
+                .putExtra(TelaService.EXTRA_LADO, ladoPedido)
+                .putExtra(TelaService.EXTRA_FPS, fpsPedido);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(servico);
+        else startService(servico);
     }
 
     private void sairDaTelaCheia() {
@@ -148,6 +278,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int codigo, String[] permissoes, int[] resultados) {
+        if (codigo == PEDIDO_TELA_PERMISSOES) {
+            pedirCaptura();
+            return;
+        }
         if (codigo != PEDIDO_MICROFONE || pedidoPendente == null) return;
         if (resultados.length > 0 && resultados[0] == PackageManager.PERMISSION_GRANTED) {
             pedidoPendente.grant(pedidoPendente.getResources());
@@ -176,6 +310,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        TelaService.ouvinte = null;
+        TelaService.parar();
         if (web != null) {
             web.destroy();
             web = null;
