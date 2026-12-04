@@ -13,6 +13,11 @@ on:
 permissions:
   contents: write
 
+# uma montagem por vez, pra duas não tentarem publicar ao mesmo tempo
+concurrency:
+  group: controle-exe
+  cancel-in-progress: false
+
 jobs:
   exe:
     runs-on: windows-latest
@@ -40,7 +45,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view controle >/dev/null 2>&1 || gh release create controle \
-            --title "Controle virtual" \
-            --notes "Baixe o SalinhaControle.exe e dê dois cliques no computador da sala. Na primeira vez ele instala o driver ViGEmBus."
-          gh release upload controle dist/SalinhaControle.exe --clobber
+          if ! gh release view controle >/dev/null 2>&1; then
+            gh release create controle \
+              --title "Controle virtual" \
+              --notes "Baixe o SalinhaControle.exe e dê dois cliques no computador da sala. Na primeira vez ele instala o driver ViGEmBus." \
+              || gh release view controle >/dev/null
+          fi
+          for tentativa in 1 2 3; do
+            gh release upload controle dist/SalinhaControle.exe --clobber && exit 0
+            echo "Não deu pra enviar, tentando de novo..."; sleep 10
+          done
+          exit 1
