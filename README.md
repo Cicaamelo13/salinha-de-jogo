@@ -32,7 +32,7 @@ Tudo roda no navegador, no computador ou no celular. O site é um único arquivo
 
 - **Transmissão de tela** em 1080p ou 720p, com o som do computador. Cada pessoa escolhe a qualidade que recebe (1080p, 720p ou 480p), sem afetar as outras.
 - **Voz e chat** entre todas as pessoas da sala, com mudo, troca de microfone e de saída de som, medidor de volume, redução de ruído e cancelamento de eco. Quem está falando ganha um anel verde, cada pessoa pode ter o volume ajustado separadamente, e mensagens novas avisam com som quando a aba está em segundo plano.
-- **Contas** com @ e senha, que funcionam em qualquer aparelho. Perfil, preferências e teclas ficam salvos na nuvem. A conta pode ser ligada a um Google para recuperar a senha.
+- **Contas** com @ e senha, que funcionam em qualquer aparelho. Perfil, preferências e teclas ficam salvos na nuvem.
 - **Salinhas com nome e senha:** a dona escolhe o nome da salinha e, se quiser, uma senha. Com senha, quem souber entra direto. Sem senha, a dona aceita ou recusa cada pedido. Também dá para convidar por link.
 - **Administração pelo celular:** a dona entra na própria sala pelo celular para aceitar pedidos, passar o controle e remover pessoas, enquanto o computador só transmite.
 - **Modo console:** quem assiste pode pedir a vez com **✋ Quero jogar**. Quem recebe o controle joga com um controle de verdade (Xbox, PlayStation ou genérico) ligado no próprio PC, com o controle desenhado na tela do celular, ou com teclado e mouse e teclas configuráveis. O controle virtual no computador da sala é compatível com PlayStation e Xbox, com gatilhos analógicos, e a imagem chega com o menor atraso possível para quem está jogando. Um medidor mostra o atraso da rede.
@@ -73,7 +73,6 @@ O vídeo, a voz e o chat vão direto entre os aparelhos, por WebRTC, sem passar 
 3. Em **Firestore Database**, crie o banco no modo de produção.
 4. Na aba **Regras** do Firestore, cole o conteúdo de [`firestore.rules`](firestore.rules) e publique.
 5. Em **Configurações do projeto > Seus apps**, adicione um app Web e copie os valores de `firebaseConfig` para o [`config.js`](config.js).
-6. *(Opcional, para recuperar senhas)* Em **Authentication > Método de login**, ative também o **Google**. Em **Authentication > Configurações > Domínios autorizados**, adicione o endereço do seu site (por exemplo, `seu-usuario.github.io`).
 
 > [!NOTE]
 > Os valores do `config.js` não são segredos e podem ficar públicos. Os dados são protegidos pelas regras do Firestore: cada conta só lê e altera as próprias informações.
@@ -156,6 +155,7 @@ O controle virtual cria ao mesmo tempo um controle de PlayStation (DualShock 4) 
 | Sintoma | Solução |
 | --- | --- |
 | "Falta configurar o Firebase" | Preencha o `config.js` (passo 1). |
+| Esqueceu a senha | Quem cuida do Firebase apaga a conta em **Authentication > Usuários**, e a pessoa cria de novo com o mesmo @. Logado, dá pra trocar a senha no perfil. |
 | "Não consegui salvar na nuvem" | Confira se as regras do `firestore.rules` foram publicadas. |
 | "A salinha ainda não foi aberta" | A dona precisa abrir a salinha antes de os convidados entrarem. |
 | "Não consegui reservar o nome" | Cole de novo o `firestore.rules` na aba **Regras** do Firestore e publique. |
@@ -164,7 +164,6 @@ O controle virtual cria ao mesmo tempo um controle de PlayStation (DualShock 4) 
 | Convidados não ouvem o jogo | Compartilhe a tela de novo, escolhendo **Tela inteira** e **Compartilhar áudio do sistema**. |
 | Teclas chegam, mas o jogo não responde | A janela do Remote Play precisa estar em primeiro plano. Confira em `joy.cpl` se o controle virtual recebe os botões. |
 | Android diz "app não instalado" | Desinstale a versão antiga da Salinha e instale o `Salinha.apk` de novo. |
-| No app de Android, o "Entrar com o Google" não abre | O Google não deixa entrar por dentro de apps. Use o navegador do celular pra ligar a conta ao Google ou recuperar a senha. |
 | Imagem travando | Use 720p na sala e no Remote Play, e cabo de rede no console e no computador. |
 
 ## Estrutura
