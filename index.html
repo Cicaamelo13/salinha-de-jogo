@@ -67,6 +67,7 @@ details{margin-top:18px;color:var(--mute)}summary{cursor:pointer;font-weight:800
 body.pip{overflow:hidden;background:#000}body.pip #stage{position:fixed!important;inset:0;z-index:999;border-radius:0;aspect-ratio:auto;background:#000}body.pip #stage .badge,body.pip #stage .lat,body.pip #idle,body.pip #som,body.pip .tpad{display:none!important}
 .screen{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#191c44,#0b0c1f)}
 .screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
+.screen video:not([data-on]){visibility:hidden}
 .comtpad .badge{display:none!important}.comtpad .lat{top:auto;bottom:8px;left:50%;right:auto;transform:translateX(-50%)}
 .tpad{position:absolute;inset:0;z-index:6;touch-action:none;user-select:none;-webkit-user-select:none;--u:4px}.tpad[hidden]{display:none}
 .tpad .tb{position:relative;display:grid;place-items:center;width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;background:#0009;border:2px solid #ffffff55;color:#fff;font-weight:800;font-size:calc(var(--u)*4.4);font-style:normal;touch-action:none}
@@ -137,6 +138,21 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
 @media(max-width:600px){.crow{grid-template-columns:44px minmax(0,1fr) 1fr}.crow .slot:last-child{grid-column:3}}
 @media(max-width:900px){#sala{grid-template-columns:1fr}.chat{height:60vh}}
 @media(max-width:600px){header h1{font-size:24px}.roles{grid-template-columns:1fr}}
+#sair{margin-left:auto}
+@media(max-width:600px){
+.bar{gap:8px}
+.bar>*{margin:0}
+.bar>#share{order:1;flex:1 1 100%}
+.bar>#vozBox{order:2;flex:none}
+.bar>#full{order:3;flex:1 1 0;min-width:0}
+.bar>#sair{order:4;flex:none;margin-left:0;color:#ff8a9e;border-color:#ff8a9e55}
+.bar>select{order:5;flex:1 1 100%;width:100%}
+.bar>.vol{order:6;flex:1 1 0;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px}
+.bar>.vol input{flex:1;width:auto;min-width:0}
+.bar::after{content:'';order:7;flex:1 1 100%;height:0;margin-top:-8px}
+.bar>#modoBtn,.bar>#querBtn,.bar>#play,.bar>#touchBtn,.bar>#cfgBtn{order:8;flex:1 1 calc(50% - 4px);min-width:0;font-size:14px;padding-left:8px;padding-right:8px}
+.keys:empty,.helper:empty{display:none}
+}
 @media(prefers-reduced-motion:no-preference){.dot.wait{animation:p 1.2s infinite}@keyframes p{50%{opacity:.3}}}
 </style>
 </head>
@@ -213,7 +229,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     <div class="req" id="req" hidden><span id="reqT"></span><button class="on" id="reqY">Aceitar</button><button id="reqN">Recusar</button></div>
     <div class="tv">
       <div class="screen" id="stage">
-        <video id="vid" playsinline autoplay></video>
+        <video id="vid" playsinline autoplay poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
         <div class="idle" id="idle"><h2 id="idleT">Esperando…</h2><p class="hint" id="idleP"></p></div>
         <span class="badge" id="badge"></span>
         <span class="lat" id="lat" hidden></span>
@@ -242,7 +258,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
       <button id="full">Tela cheia</button>
       <label class="vol" id="volG" hidden>Tela <input type="range" id="volJogo" min="0" max="1" step="0.05" value="1"></label>
       <label class="vol" id="volV">Voz <input type="range" id="volVoz" min="0" max="1" step="0.05" value="1"></label>
-      <button id="sair" style="margin-left:auto">Sair</button>
+      <button id="sair">Sair</button>
     </div>
     <div class="keys" id="keys"></div>
     <p class="helper" id="helper"></p>
@@ -718,9 +734,9 @@ $('#share').onclick=async()=>{
   const v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
   v.onended=()=>stopScreen();
   if(!screen.getAudioTracks().length&&!telaNativaAtiva)sys('Dica: o som não veio. Escolha “Tela inteira” e marque “Compartilhar áudio do sistema”.');
-  const el=$('#vid');el.srcObject=screen;el.muted=true;el.play().catch(()=>{});$('#idle').hidden=true;
+  const el=$('#vid');el.srcObject=screen;el.dataset.on='1';el.muted=true;el.play().catch(()=>{});$('#idle').hidden=true;
   if(scrCall){try{scrCall.close()}catch(e){}scrCall=null}
-  const el2=$('#vid');el2.srcObject=screen;el2.muted=true;el2.play().catch(()=>{});
+  const el2=$('#vid');el2.srcObject=screen;el2.dataset.on='1';el2.muted=true;el2.play().catch(()=>{});
   badge('Transmitindo pra sala');pintaShare();
   if(host){telaDe=peer.id;syncAll();for(const g of guests.values())sendScreenTo(g)}else enviaTelaPraTodos()};
 $('#qual').value=store.get('salinha-qualidade','1080')==='720'?'720':'1080';
@@ -748,7 +764,7 @@ function stopScreen(quiet){
   if(screen)screen.getTracks().forEach(t=>t.stop());screen=null;
   if(isHost()){for(const g of guests.values()){if(g.scr)try{g.scr.close()}catch(e){}g.scr=null}bcast({t:'screen-off'});if(telaDe===(peer&&peer.id)){telaDe='';syncAll()}}
   else{for(const c of meusEnvios.values())try{c.close()}catch(e){}meusEnvios.clear();if(conn)send({t:'tela-parou'})}
-  $('#vid').srcObject=null;badge('');pintaShare();
+  $('#vid').srcObject=null;delete $('#vid').dataset.on;badge('');pintaShare();
   if(!quiet)idle('Tela pausada','Quem quiser pode compartilhar a tela agora.')}
 
 /* ---------- quem entra ---------- */
@@ -935,9 +951,9 @@ function vigia(v,p){let feito=false;const falhou=()=>{if(feito||relayed.has(p.id
   v.on('close',()=>{feito=true;clearTimeout(t)});const pc=v.peerConnection;if(pc)pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed')falhou()})}
 function gotCtrl(on){ctrlOn=on;if(on)querJogar=false;pintaQuer();$('#touchBtn').hidden=!on||!toque;if(!on)tpadLiga(false);$('#play').disabled=!on;if(!on){stopPlay();padNeutro()}baixoAtraso();medeLat();
   $('#helper').textContent=!hostConsole?'':on?(gpAtivo()?'🎮 O controle é seu! Pode jogar com o seu controle ('+gpNome()+').':'🎮 O controle é seu! Ligue um controle no seu PC e já pode jogar, ou clique em “Modo jogar” pra usar teclado e mouse (Esc sai).'):'Quando @'+partner.at+' te der o controle, você joga com o seu controle ou com teclado e mouse.'}
-function showRemote(s,de){const el=$('#vid');el.srcObject=s;setTimeout(pintaPip,300);saida(el);el.muted=isHost()&&estacao;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo: tela de @'+(de||partner.at));
+function showRemote(s,de){const el=$('#vid');el.srcObject=s;el.dataset.on='1';setTimeout(pintaPip,300);saida(el);el.muted=isHost()&&estacao;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo: tela de @'+(de||partner.at));
   el.play().catch(()=>$('#som').classList.add('show'));sys('A tela apareceu!')}
-function screenOff(){if(screen)return;$('#vid').srcObject=null;setTimeout(pintaPip,0);if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});badge('');if(!isHost())stopPlay();if(conn||isHost())idle('Tela pausada','A tela vai aparecer aqui quando alguém compartilhar.')}
+function screenOff(){if(screen)return;$('#vid').srcObject=null;delete $('#vid').dataset.on;setTimeout(pintaPip,0);if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});badge('');if(!isHost())stopPlay();if(conn||isHost())idle('Tela pausada','A tela vai aparecer aqui quando alguém compartilhar.')}
 $('#somBtn').onclick=()=>{$('#vid').play().catch(()=>{});for(const a of audios.values())a.play().catch(()=>{});$('#som').classList.remove('show')};
 $('#volJogo').oninput=e=>{$('#vid').volume=+e.target.value};
 /* celulares só deixam tocar som depois de um toque: qualquer toque na tela destrava a voz e o jogo */
