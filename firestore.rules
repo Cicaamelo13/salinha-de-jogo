@@ -13,15 +13,18 @@ service cloud.firestore {
       allow write: if request.auth != null
         && request.auth.token.email == at + '@salinha-de-jogo.app';
     }
-    // Nomes das salinhas: qualquer conta pode consultar; o nome é de quem reservou primeiro.
+    // Nomes das salinhas: ficam ocupados só enquanto a salinha está aberta.
+    // Quem abriu avisa a cada minuto (campo "vivo"); depois de 3 minutos sem aviso, outra conta pode usar o nome.
     match /salas/{nome} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
         && nome.matches('^[a-z0-9-]{3,24}$')
         && request.resource.data.uid == request.auth.uid;
       allow update: if request.auth != null
-        && resource.data.uid == request.auth.uid
-        && request.resource.data.uid == request.auth.uid;
+        && (request.resource.data.uid == request.auth.uid || resource.data.uid == request.auth.uid)
+        && (resource.data.uid == request.auth.uid
+            || !('vivo' in resource.data)
+            || resource.data.vivo < request.time - duration.value(3, 'm'));
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
   }

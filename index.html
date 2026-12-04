@@ -480,19 +480,26 @@ $('#aSenha').addEventListener('keydown',e=>{if(e.key==='Enter')abrirSalinha()});
 function pintaSalaId(){const host=isHost(),nome=host?salaNome:partner.sala,tranc=host?!!salaHash:!!partner.trancada,e=$('#salaId');if(!e)return;e.innerHTML='';
   const bb=document.createElement('b');bb.textContent=nome||'';e.append(tranc?'🔒 Salinha privada: ':'Salinha: ',bb)}
 const erroRegras='Não consegui reservar o nome. Atualize as regras do Firebase: cole de novo o arquivo firestore.rules na aba Regras do Firestore.';
+/* o nome da salinha só fica ocupado enquanto ela está aberta: quem abre avisa "estou aqui"
+   a cada minuto; ao sair o nome é liberado, e se a dona sumir sem sair, ele libera sozinho em 3 minutos */
+let salaAberta='',vivoT=null;
+const agoraNuvem=()=>{try{return firebase.firestore.FieldValue.serverTimestamp()}catch(e){return Date.now()}};
+function salaViva(d){const v=d&&d.vivo,ms=v&&typeof v.toMillis==='function'?v.toMillis():(typeof v==='number'?v:0);return !!ms&&Date.now()-ms<180000}
+function soltaNome(){clearInterval(vivoT);const id=salaAberta;salaAberta='';if(!id||!db)return Promise.resolve();return db.collection('salas').doc(id).delete().catch(()=>{})}
 async function abrirSalinha(){const er=t=>{$('#aErr').textContent=t};if(peer)return;
   if(!nuvemOk||!db||!user)return er('Espere seus dados carregarem.');
   const nome=cleanNome($('#aNome').value),id=slug(nome);if(!nome){$('#aNome').focus();return er('Escreva o nome da sua salinha.')}if(id.length<3)return er('O nome precisa ter pelo menos 3 letras ou números.');
   const senha=trancada?$('#aSenha').value:'';if(trancada&&!senha){$('#aSenha').focus();return er('Escreva a senha, ou clique no cadeado pra salinha ficar sem senha.')}
   $('#aOpen').disabled=true;er('');
   try{const ref=db.collection('salas').doc(id),snap=await ref.get();
-    if(snap.exists&&snap.data().uid!==user.uid){$('#aOpen').disabled=false;return er('Esse nome já é de outra salinha. Escolha outro.')}
-    await ref.set({uid:user.uid,at:prof.at,nome,privada:!!senha,atualizado:Date.now()});
+    if(snap.exists&&snap.data().uid!==user.uid&&salaViva(snap.data())){$('#aOpen').disabled=false;return er('Já tem uma salinha aberta com esse nome agora. Escolha outro.')}
+    await ref.set({uid:user.uid,at:prof.at,nome,privada:!!senha,atualizado:Date.now(),vivo:agoraNuvem()});
     const antigo=slug(salaNome);if(antigo&&antigo!==id)db.collection('salas').doc(antigo).delete().catch(()=>{})}
   catch(e){$('#aOpen').disabled=false;return er(erroRegras)}
   salaHash=senha?await hashSenha(senha):'';
   salaNome=nome;nuvem({salaNome:nome,salaSenha:null});$('#aOpen').disabled=false;
-  hosting=true;boot($('#aErr'),$('#aOpen'))}
+  hosting=true;salaAberta=id;clearInterval(vivoT);vivoT=setInterval(()=>{if(salaAberta&&db)db.collection('salas').doc(salaAberta).set({vivo:agoraNuvem()},{merge:true}).catch(()=>{})},60000);
+  boot($('#aErr'),$('#aOpen'))}
 /* ao digitar o nome, já mostra o campo de senha se a salinha for privada */
 let olhaT=null;
 $('#gHost').addEventListener('input',e=>{clearTimeout(olhaT);if(e.isTrusted)$('#gErr').textContent='';const id=slug($('#gHost').value);if(id.length<3||!db){$('#gSenhaBox').hidden=true;return}
@@ -1065,8 +1072,8 @@ $('#form').addEventListener('submit',e=>{e.preventDefault();const t=$('#txt').va
   msg(prof,t,true);$('#txt').value=''});
 $('#txt').addEventListener('focus',()=>{if(playing)stopPlay()});
 /* fechar a aba ou sair da página conta como "Sair": avisa a sala e libera o @ */
-addEventListener('pagehide',()=>{try{if(isHost()){bcast({t:'fechou'});releaseAllRemote()}else send({t:'bye'})}catch(e){}try{peer&&peer.destroy()}catch(e){}});
-$('#sair').onclick=()=>{saindo=true;if(screen)stopScreen(true);stopPlay();releaseAllRemote();try{peer&&peer.destroy()}catch(e){}if(mic)mic.getTracks().forEach(t=>t.stop());if(ws)try{ws.close()}catch(e){}clearInterval(wsTimer);location.reload()};
+addEventListener('pagehide',()=>{try{if(isHost()){bcast({t:'fechou'});releaseAllRemote();soltaNome()}else send({t:'bye'})}catch(e){}try{peer&&peer.destroy()}catch(e){}});
+$('#sair').onclick=async()=>{saindo=true;if(isHost()&&salaAberta){try{await Promise.race([soltaNome(),new Promise(r=>setTimeout(r,1500))])}catch(e){}}if(screen)stopScreen(true);stopPlay();releaseAllRemote();try{peer&&peer.destroy()}catch(e){}if(mic)mic.getTracks().forEach(t=>t.stop());if(ws)try{ws.close()}catch(e){}clearInterval(wsTimer);location.reload()};
 
 }
 </script>
