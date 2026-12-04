@@ -34,6 +34,7 @@ input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--lin
 label,.lbl{display:block;font-weight:800;margin:18px 0 8px}
 .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
 a.baixarWin{display:block;text-align:center;margin:0 0 12px;color:var(--mute);font-weight:700;font-size:14px}a.baixarWin[hidden]{display:none}
+.codigo{font-family:ui-monospace,Consolas,monospace;font-size:clamp(17px,5.2vw,24px);font-weight:800;letter-spacing:1px;white-space:nowrap;text-align:center;background:#0c0e22;border:1px dashed var(--hot);border-radius:14px;padding:16px 8px;margin:14px 0;color:var(--ink);user-select:all}.codIn{font-family:ui-monospace,Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
 button.link{background:none;border:0;min-height:0;padding:8px 0 0;color:var(--mute);font-weight:700;text-decoration:underline;cursor:pointer}
 .tranca{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;text-align:left;background:#0c0e22;color:var(--mute)}.tranca span{color:var(--ink);flex:1}.tranca small{font-weight:700;font-size:13px}
 .tranca .cad{overflow:visible;flex:none}.tranca .arco{transform-origin:16px 11px;transform:translate(0,-3px) rotate(30deg);transition:transform .25s ease}.tranca[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}.tranca[aria-pressed=true] .arco{transform:none}
@@ -168,7 +169,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     </div>
     <p class="err" id="cErr" role="alert"></p>
     <button class="hot wide" id="cGo">Entrar</button>
-    <p class="hint" id="cDica">Esqueceu a senha? Peça pra quem cuida da Salinha apagar sua conta no Firebase, e crie de novo com o mesmo @.</p>
+    <button type="button" class="link" id="cEsqueci">Esqueci a senha</button>
   </div>
 </main>
 
@@ -271,6 +272,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     <button class="hot wide" id="pfSave">Salvar</button>
     <span class="lbl">Senha</span>
     <button type="button" class="wide" id="pfSenha">Trocar a senha</button>
+    <button type="button" class="wide" id="pfCodigo" style="margin-top:8px">🔑 Ver meu código de recuperação</button>
     <button class="wide" id="pfLogout" style="margin-top:22px">Sair da conta</button>
   </div>
 </div>
@@ -282,6 +284,27 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     <label for="snB">Repita a nova senha</label><input id="snB" type="password" autocomplete="new-password" maxlength="64">
     <p class="err" id="snErr" role="alert"></p>
     <button class="hot wide" id="snGo">Salvar a nova senha</button>
+  </div>
+</div>
+<div class="modal" id="codBox" hidden role="dialog" aria-modal="true" aria-labelledby="cdT">
+  <div class="sheet" style="width:min(460px,100%)">
+    <div class="shead"><h2 id="cdT">🔑 Código de recuperação</h2></div>
+    <p class="hint">Se um dia você esquecer a senha, é com este código que você cria outra. Guarde num lugar seguro: tire um print ou anote. Não mostre pra ninguém.</p>
+    <p class="codigo" id="cdCod"></p>
+    <button type="button" class="wide" id="cdCopia">Copiar o código</button>
+    <button type="button" class="hot wide" id="cdOk" style="margin-top:10px">Já guardei</button>
+  </div>
+</div>
+<div class="modal" id="esBox" hidden role="dialog" aria-modal="true" aria-labelledby="esT">
+  <div class="sheet" style="width:min(460px,100%)">
+    <div class="shead"><h2 id="esT">Esqueci a senha</h2><button id="esClose">Fechar</button></div>
+    <p class="hint">Use o código de recuperação que a Salinha te mostrou quando você criou a conta (ou que está no seu perfil).</p>
+    <label for="esAt">Seu @</label><div class="at"><input id="esAt" autocapitalize="none" spellcheck="false" maxlength="24"></div>
+    <label for="esCod">Código de recuperação</label><input id="esCod" class="codIn" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off">
+    <label for="esA">Nova senha</label><input id="esA" type="password" autocomplete="new-password" maxlength="64">
+    <label for="esB">Repita a nova senha</label><input id="esB" type="password" autocomplete="new-password" maxlength="64">
+    <p class="err" id="esErr" role="alert"></p>
+    <button class="hot wide" id="esGo">Trocar a senha e entrar</button>
   </div>
 </div>
 <div class="modal" id="audBox" hidden role="dialog" aria-modal="true" aria-labelledby="audT">
@@ -396,16 +419,17 @@ $('#cGo').onclick=async()=>{
   if(senha.length<6)return er('A senha precisa de pelo menos 6 caracteres.');
   if(criar&&senha!==$('#cSenha2').value)return er('As duas senhas não estão iguais.');
   $('#cGo').disabled=true;er('');
+  senhaLogin=senha;
   try{if(criar){novaConta={at,emo:novoEmo};await auth.createUserWithEmailAndPassword(at+DOM,senha)}
     else await auth.signInWithEmailAndPassword(at+DOM,senha);
     $('#cSenha').value='';$('#cSenha2').value=''}
-  catch(e){novaConta=null;er(msgErro(e))}finally{$('#cGo').disabled=!fbOk}};
+  catch(e){novaConta=null;senhaLogin='';er(msgErro(e))}finally{$('#cGo').disabled=!fbOk}};
 $('#cSenha').addEventListener('keydown',e=>{if(e.key==='Enter'&&modoConta==='entrar')$('#cGo').click()});
 let nuvemOk=false,leT=null;
 function aplicar(at,snap){const d=snap.exists?snap.data():{};
   const nova=!snap.exists&&novaConta&&novaConta.at===at?novaConta:null;novaConta=null;
   prof={at,emo:okEmo(nova?nova.emo:d.emo)};allowed=Array.isArray(d.lista)?d.lista.map(clean).filter(x=>x&&x!==at).slice(0,30):[];estacao=!!d.estacao;
-  salaNome=cleanNome(d.salaNome||'');
+  salaNome=cleanNome(d.salaNome||'');recCodigo=typeof d.recCodigo==='string'?d.recCodigo:'';
   if(d.teclas&&typeof d.teclas==='object'){store.set('salinha-teclas',d.teclas);cfg=loadCfg();renderCola()}
   nuvemOk=true;if(!snap.exists)nuvem({at,emo:prof.emo,lista:[],estacao:false,criado:Date.now()})}
 function lerNuvem(uid){return Promise.race([db.collection('usuarios').doc(uid).get(),new Promise((_,no)=>setTimeout(()=>no(new Error('demorou')),9000))])}
@@ -418,6 +442,7 @@ if(auth)auth.onAuthStateChanged(async u=>{
   user=u;nuvemOk=false;clearTimeout(leT);if(!u){prof=null;show('conta');paintConta();status('Desconectado','');return}
   const at=clean((u.email||'').split('@')[0]);status('Carregando sua conta…','wait');
   const ok=await carregar(u,1);if(user!==u)return;
+  if(ok&&senhaLogin){const s0=senhaLogin;senhaLogin='';garanteRecuperacao(s0)}else senhaLogin='';
   if(!ok){prof={at,emo:'🎮'};$('#iAviso').hidden=false;
     const deNovo=async()=>{if(user!==u||nuvemOk)return;if(await carregar(u,3)){renderInicio();paintMe();toast('Seus dados chegaram ✓')}else leT=setTimeout(deNovo,10000)};leT=setTimeout(deNovo,10000)}
   start()});
@@ -770,13 +795,46 @@ addEventListener('focus',zeraLidas);document.addEventListener('visibilitychange'
 let querJogar=false;
 function pintaQuer(){const b=$('#querBtn');b.hidden=isHost()||myAdmin||!hostConsole||ctrlOn||!conn;b.className=querJogar?'on':'';b.textContent=querJogar?'✋ Pedido enviado (cancelar)':'✋ Quero jogar'}
 $('#querBtn').onclick=()=>{querJogar=!querJogar;send({t:'quer',v:querJogar});pintaQuer();if(querJogar)toast('Pedido enviado pra @'+partner.at)};
+/* ---------- código de recuperação (esqueci a senha, sem precisar de ninguém) ----------
+   A senha fica guardada no Firestore trancada com o código de recuperação (AES-GCM, chave
+   tirada do código com PBKDF2). Só quem tem o código consegue abrir; o código fica no perfil. */
+let recCodigo='',senhaLogin='';
+const ALFA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function novoCodigo(){const b=crypto.getRandomValues(new Uint8Array(16));let c='';for(const x of b)c+=ALFA[x%32];return c.match(/.{4}/g).join('-')}
+const normCod=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),deb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function chaveDe(cod,sal){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normCod(cod)),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function guardaSenha(at,cod,senha){const sal=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await chaveDe(cod,sal);
+  const cif=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(senha));
+  await db.collection('recuperacao').doc(at).set({sal:b64(sal),iv:b64(iv),cifra:b64(cif),atualizado:Date.now()})}
+async function lerSenhaGuardada(at,cod){const snap=await db.collection('recuperacao').doc(at).get();if(!snap.exists)throw {code:'sem-codigo'};const d=snap.data();
+  const k=await chaveDe(cod,deb64(d.sal));let p;try{p=await crypto.subtle.decrypt({name:'AES-GCM',iv:deb64(d.iv)},k,deb64(d.cifra))}catch(e){throw {code:'codigo-errado'}}return new TextDecoder().decode(p)}
+async function garanteRecuperacao(senha){if(!db||!prof||!nuvemOk)return;const novo=!recCodigo,cod=recCodigo||novoCodigo();
+  try{await guardaSenha(prof.at,cod,senha)}catch(e){return}
+  if(novo){recCodigo=cod;nuvem({recCodigo:cod});mostraCodigo(true)}}
+function mostraCodigo(primeira){$('#cdCod').textContent=recCodigo;$('#cdOk').textContent=primeira?'Já guardei':'Fechar';$('#codBox').hidden=false;$('#cdOk').focus()}
+$('#cdOk').onclick=()=>{$('#codBox').hidden=true};
+$('#cdCopia').onclick=async()=>{try{await navigator.clipboard.writeText(recCodigo);toast('Código copiado')}catch(e){toast(recCodigo)}};
+$('#pfCodigo').onclick=()=>{if(!recCodigo)return toast('Saia da conta e entre de novo com sua senha pra criar o código');$('#perfBox').hidden=true;mostraCodigo(false)};
+$('#cEsqueci').onclick=()=>{$('#esAt').value=clean($('#cAt').value);$('#esErr').textContent='';$('#esBox').hidden=false;($('#esAt').value?$('#esCod'):$('#esAt')).focus()};
+$('#esClose').onclick=()=>{$('#esBox').hidden=true};
+$('#esGo').onclick=async()=>{const er=t=>{$('#esErr').textContent=t},at=clean($('#esAt').value),cod=$('#esCod').value,a=$('#esA').value;
+  if(!fbOk||!db)return er('Falta configurar o Firebase.');if(!at)return er('Escreva o seu @.');if(normCod(cod).length!==16)return er('O código tem 16 letras e números (XXXX-XXXX-XXXX-XXXX).');
+  if(a.length<6)return er('A nova senha precisa de pelo menos 6 caracteres.');if(a!==$('#esB').value)return er('As duas senhas não estão iguais.');
+  $('#esGo').disabled=true;er('');
+  try{const velha=await lerSenhaGuardada(at,cod);await auth.signInWithEmailAndPassword(at+DOM,velha);await auth.currentUser.updatePassword(a);
+    await guardaSenha(at,cod,a).catch(()=>{});$('#esBox').hidden=true;for(const id of ['#esCod','#esA','#esB'])$(id).value='';toast('Senha nova salva ✓ Você já entrou')}
+  catch(e){const c=e&&e.code;er(c==='sem-codigo'?'Essa conta ainda não tem código de recuperação (ele é criado quando você entra com a senha pela primeira vez nesta versão).':
+    c==='codigo-errado'?'Código errado. Confira as letras e os números.':c==='permission-denied'?'Falta atualizar as regras do Firebase (firestore.rules).':msgErro(e))}
+  finally{$('#esGo').disabled=false}};
 /* ---------- trocar a senha ---------- */
 function erroSenha(e){const c=(e&&e.code)||'';return {'auth/requires-recent-login':'Por segurança, saia da conta, entre de novo e tente outra vez.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.'}[c]||'Não deu certo ('+(c||'erro')+').'}
 function abreSenha(txt){$('#snTxt').textContent=txt;$('#snA').value='';$('#snB').value='';$('#snErr').textContent='';$('#senhaBox').hidden=false;$('#snA').focus()}
 $('#pfSenha').onclick=()=>{$('#perfBox').hidden=true;abreSenha('Escolha a nova senha da conta @'+prof.at+'.')};
 $('#snClose').onclick=()=>{$('#senhaBox').hidden=true};
 $('#snGo').onclick=async()=>{const a=$('#snA').value,er=t=>{$('#snErr').textContent=t};if(a.length<6)return er('A senha precisa de pelo menos 6 caracteres.');if(a!==$('#snB').value)return er('As duas senhas não estão iguais.');
-  $('#snGo').disabled=true;try{await auth.currentUser.updatePassword(a);$('#senhaBox').hidden=true;toast('Senha trocada ✓')}catch(e){er(erroSenha(e))}finally{$('#snGo').disabled=false}};
+  $('#snGo').disabled=true;try{await auth.currentUser.updatePassword(a);if(recCodigo)guardaSenha(prof.at,recCodigo,a).catch(()=>{});$('#senhaBox').hidden=true;toast('Senha trocada ✓')}catch(e){er(erroSenha(e))}finally{$('#snGo').disabled=false}};
 /* ---------- links pra baixar os apps (Windows e Android) ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{if(new URLSearchParams(location.search).get('app'))store.set('salinha-app',true)}catch(e){}
