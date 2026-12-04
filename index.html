@@ -64,6 +64,7 @@ details{margin-top:18px;color:var(--mute)}summary{cursor:pointer;font-weight:800
 .req{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:var(--warn);color:#2b1d00;border-radius:16px;padding:10px 12px 10px 18px;margin-bottom:14px;font-weight:800}
 .req span{margin-right:auto}.req button{min-height:40px;padding:6px 16px}
 .tv{background:#05060f;border-radius:22px;padding:10px;border:1px solid var(--line);box-shadow:0 0 0 6px #171a38,0 30px 80px #000a,0 0 120px #ff6b8b18}
+body.pip{overflow:hidden;background:#000}body.pip #stage{position:fixed!important;inset:0;z-index:999;border-radius:0;aspect-ratio:auto;background:#000}body.pip #stage .badge,body.pip #stage .lat,body.pip #idle,body.pip #som,body.pip .tpad{display:none!important}
 .screen{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#191c44,#0b0c1f)}
 .screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
 .comtpad .badge{display:none!important}.comtpad .lat{top:auto;bottom:8px;left:50%;right:auto;transform:translateX(-50%)}
@@ -239,6 +240,7 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
       <button id="cfgBtn" hidden>Configurar teclas</button>
       <div class="vozbox" id="vozBox"><button class="ico on" id="micBtn" title="Ligar ou desligar o microfone (M)" aria-label="Microfone ligado" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/><path class="corte" d="M4 3 20 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="ico" id="audBtn" title="Configurar voz e áudio" aria-label="Configurar voz e áudio"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg></button></div>
       <button id="full">Tela cheia</button>
+      <button id="pipBtn" hidden title="A tela continua numa janelinha por cima dos outros apps">🗗 Janelinha</button>
       <label class="vol" id="volG" hidden>Tela <input type="range" id="volJogo" min="0" max="1" step="0.05" value="1"></label>
       <label class="vol" id="volV">Voz <input type="range" id="volVoz" min="0" max="1" step="0.05" value="1"></label>
       <button id="sair" style="margin-left:auto">Sair</button>
@@ -635,10 +637,25 @@ function semRelay(g){try{g.upc&&g.upc.close()}catch(e){}g.up=null;if(g.rin)for(c
   for(const k of [...relays])if(k.split('|').includes(g.id))relays.delete(k)}
 function doAct(a,id){if(a==='accept')accept(id,false);else if(a==='deny')deny(id);else if(a==='ctrl'){if(modoConsole)giveCtrl(id)}else if(a==='unctrl')giveCtrl(null);
   else if(a==='kick'){const g=guests.get(id);if(g&&!g.admin)kick(id)}}
+/* ---------- janelinha (picture-in-picture): a tela da sala continua por cima dos outros apps ----------
+   No navegador usa o recurso do próprio navegador; no app de Android, o modo janelinha do Android
+   (que também entra sozinho quando você sai do app com a tela da sala aparecendo). No iPhone o Safari não deixa. */
+const ehIphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function podePip(){const v=$('#vid');if(isHost()||!v.srcObject)return false;return !!window.salinhaNativo||(!ehIphone&&!!document.pictureInPictureEnabled)}
+function pintaPip(){$('#pipBtn').hidden=!podePip();const v=$('#vid');
+  if(window.salinhaNativo)try{window.salinhaNativo.postMessage(JSON.stringify({t:'video',on:podePip(),w:v.videoWidth||16,h:v.videoHeight||9}))}catch(e){}}
+$('#vid').addEventListener('loadedmetadata',pintaPip);$('#vid').addEventListener('resize',pintaPip);
+$('#pipBtn').onclick=async()=>{const v=$('#vid');
+  if(window.salinhaNativo){try{window.salinhaNativo.postMessage(JSON.stringify({t:'pip'}))}catch(e){}return}
+  try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await v.requestPictureInPicture()}catch(e){toast('Este navegador não abriu a janelinha')}};
+// Chrome: entra na janelinha sozinho quando você troca de aba ou de app (se o navegador permitir)
+try{navigator.mediaSession.setActionHandler('enterpictureinpicture',()=>{if(podePip()&&!window.salinhaNativo)$('#vid').requestPictureInPicture().catch(()=>{})})}catch(e){}
+function modoJanelinha(on){document.body.classList.toggle('pip',!!on)}
 /* ---------- tela do celular (só no app de Android) ----------
    O app captura a tela e o som e manda pra cá: quadros em JPEG e som em PCM.
    Aqui eles viram um MediaStream comum, que a sala transmite do mesmo jeito que a tela do PC. */
 let telaNativaAtiva=false;
+if(window.salinhaNativo&&!window.salinhaNativo.onmessage)window.salinhaNativo.onmessage=e=>{if(typeof e.data!=='string')return;try{const m=JSON.parse(e.data);if(m.t==='pip')modoJanelinha(m.on)}catch(x){}};
 function telaDoCelular(hq){return new Promise((ok,falha)=>{
   const N=window.salinhaNativo,t0=performance.now();let resolvido=false,ocupado=false,tsSom=0,wv=null,wa=null,cv=null,cx=null,ac=null,dest=null,proxSom=0;
   const temGerador=typeof MediaStreamTrackGenerator==='function'&&typeof VideoFrame==='function'&&typeof AudioData==='function';
@@ -664,6 +681,7 @@ function telaDoCelular(hq){return new Promise((ok,falha)=>{
         if(m.t==='pronto'&&!resolvido){resolvido=true;telaNativaAtiva=true;ok(monta(m.w,m.h))}
         else if((m.t==='negado'||m.t==='erro')&&!resolvido){resolvido=true;falha(new Error(m.t==='negado'?'Compartilhamento cancelado.':(m.m||'Não deu pra compartilhar a tela.')))}
         else if(m.t==='parou'){if(telaNativaAtiva){telaNativaAtiva=false;if(screen)stopScreen()}}
+        else if(m.t==='pip')modoJanelinha(m.on)
         else if(m.t==='semSom')sys('O som do celular não vai junto (o Android ou o app não deixou). A tela e a sua voz continuam normais.');
         return}}
     if(!resolvido||!telaNativaAtiva)return;const u=new Uint8Array(d);if(u[0]===1)quadro(u);else if(u[0]===2)som(u)};
@@ -891,9 +909,9 @@ function vigia(v,p){let feito=false;const falhou=()=>{if(feito||relayed.has(p.id
   v.on('close',()=>{feito=true;clearTimeout(t)});const pc=v.peerConnection;if(pc)pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed')falhou()})}
 function gotCtrl(on){ctrlOn=on;if(on)querJogar=false;pintaQuer();$('#touchBtn').hidden=!on||!toque;if(!on)tpadLiga(false);$('#play').disabled=!on;if(!on){stopPlay();padNeutro()}baixoAtraso();medeLat();
   $('#helper').textContent=!hostConsole?'':on?(gpAtivo()?'🎮 O controle é seu! Pode jogar com o seu controle ('+gpNome()+').':'🎮 O controle é seu! Ligue um controle no seu PC e já pode jogar, ou clique em “Modo jogar” pra usar teclado e mouse (Esc sai).'):'Quando @'+partner.at+' te der o controle, você joga com o seu controle ou com teclado e mouse.'}
-function showRemote(s){const el=$('#vid');el.srcObject=s;saida(el);el.muted=false;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo da sala de @'+partner.at);
+function showRemote(s){const el=$('#vid');el.srcObject=s;setTimeout(pintaPip,300);saida(el);el.muted=false;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo da sala de @'+partner.at);
   el.play().catch(()=>$('#som').classList.add('show'));sys('A tela apareceu!')}
-function screenOff(){if(isHost())return;$('#vid').srcObject=null;badge('');stopPlay();if(conn)idle('Tela pausada','A tela vai aparecer aqui quando ela compartilhar de novo.')}
+function screenOff(){if(isHost())return;$('#vid').srcObject=null;setTimeout(pintaPip,0);if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});badge('');stopPlay();if(conn)idle('Tela pausada','A tela vai aparecer aqui quando ela compartilhar de novo.')}
 $('#somBtn').onclick=()=>{$('#vid').play().catch(()=>{});for(const a of audios.values())a.play().catch(()=>{});$('#som').classList.remove('show')};
 $('#volJogo').oninput=e=>{$('#vid').volume=+e.target.value};
 /* celulares só deixam tocar som depois de um toque: qualquer toque na tela destrava a voz e o jogo */
