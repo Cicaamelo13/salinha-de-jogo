@@ -64,7 +64,6 @@ details{margin-top:18px;color:var(--mute)}summary{cursor:pointer;font-weight:800
 .req{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:var(--warn);color:#2b1d00;border-radius:16px;padding:10px 12px 10px 18px;margin-bottom:14px;font-weight:800}
 .req span{margin-right:auto}.req button{min-height:40px;padding:6px 16px}
 .tv{background:#05060f;border-radius:22px;padding:10px;border:1px solid var(--line);box-shadow:0 0 0 6px #171a38,0 30px 80px #000a,0 0 120px #ff6b8b18}
-body.mini{overflow:hidden}body.mini aside.chat{position:fixed!important;inset:0;z-index:999;border-radius:0;max-height:none!important;height:100%;margin:0;padding:8px 10px;font-size:13px}body.mini aside.chat form,body.mini .convite,body.mini .pp .acts,body.mini .vbtn,body.mini .pvol,body.mini aside.chat h3{display:none!important}body.mini .ppl{padding:0 0 6px}body.mini .ppl::before{content:'🔴 Transmitindo pra salinha';display:block;font-weight:800;font-size:13px;margin-bottom:6px;color:var(--hot)}
 body.pip{overflow:hidden;background:#000}body.pip #stage{position:fixed!important;inset:0;z-index:999;border-radius:0;aspect-ratio:auto;background:#000}body.pip #stage .badge,body.pip #stage .lat,body.pip #idle,body.pip #som,body.pip .tpad{display:none!important}
 .screen{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#191c44,#0b0c1f)}
 .screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
@@ -642,12 +641,12 @@ function doAct(a,id){if(a==='accept')accept(id,false);else if(a==='deny')deny(id
    o do próprio navegador, quando ele permite. No iPhone o Safari não deixa. */
 const ehIphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function podePip(){const v=$('#vid');if(isHost()||!v.srcObject)return false;return !!window.salinhaNativo||(!ehIphone&&!!document.pictureInPictureEnabled)}
-function pintaPip(){const v=$('#vid'),dona=isHost()&&telaNativaAtiva;
-  if(window.salinhaNativo)try{window.salinhaNativo.postMessage(JSON.stringify({t:'video',on:podePip()||dona,w:dona?3:(v.videoWidth||16),h:dona?4:(v.videoHeight||9)}))}catch(e){}}
+function pintaPip(){const v=$('#vid');
+  if(window.salinhaNativo)try{window.salinhaNativo.postMessage(JSON.stringify({t:'video',on:podePip(),w:v.videoWidth||16,h:v.videoHeight||9}))}catch(e){}}
 $('#vid').addEventListener('loadedmetadata',pintaPip);$('#vid').addEventListener('resize',pintaPip);
 // Chrome: entra na janelinha sozinho quando você troca de aba ou de app (se o navegador permitir)
 try{navigator.mediaSession.setActionHandler('enterpictureinpicture',()=>{if(podePip()&&!window.salinhaNativo)$('#vid').requestPictureInPicture().catch(()=>{})})}catch(e){}
-function modoJanelinha(on){const dona=isHost()&&telaNativaAtiva;document.body.classList.toggle('mini',!!on&&dona);document.body.classList.toggle('pip',!!on&&!dona);if(on&&dona){const m=$('#msgs');m.scrollTop=m.scrollHeight}}
+function modoJanelinha(on){document.body.classList.toggle('pip',!!on&&!isHost())}
 /* ---------- tela do celular (só no app de Android) ----------
    O app captura a tela e o som e manda pra cá: quadros em JPEG e som em PCM.
    Aqui eles viram um MediaStream comum, que a sala transmite do mesmo jeito que a tela do PC. */
