@@ -32,6 +32,7 @@ jobs:
         run: >
           pyinstaller --onefile --console --name SalinhaControle
           --icon controle/icone.ico --collect-all vgamepad
+          --hidden-import vgamepad.win.virtual_gamepad --hidden-import vgamepad.win.vigem_client
           controle/controle.py
 
       - name: Publicar em Releases
