@@ -9,7 +9,7 @@
 ![WebRTC](https://img.shields.io/badge/WebRTC-peer--to--peer-1a1d3d?style=flat-square)
 ![Sem instalação](https://img.shields.io/badge/sem%20instala%C3%A7%C3%A3o-navegador-1a1d3d?style=flat-square)
 
-[Acessar](https://cicaamelo13.github.io/salinha-de-jogo/) · [Instalação](#instalação) · [Modo console](#modo-console) · [Problemas comuns](#problemas-comuns)
+[Acessar](https://cicaamelo13.github.io/salinha-de-jogo/) · [Baixar para Windows](../../releases/download/windows/SalinhaInstalador.exe) · [Instalação](#instalação) · [Modo console](#modo-console) · [Problemas comuns](#problemas-comuns)
 
 <br>
 
@@ -34,7 +34,7 @@ Tudo roda no navegador, no computador ou no celular. O site é um único arquivo
 - **Administração pelo celular:** a dona entra na própria sala pelo celular para aceitar pedidos, passar o controle e remover pessoas, enquanto o computador só transmite.
 - **Modo console:** quem assiste pode pedir a vez com **✋ Quero jogar**. Quem recebe o controle joga com um controle de verdade (Xbox, PlayStation ou genérico) ligado no próprio PC, com o controle desenhado na tela do celular, ou com teclado e mouse e teclas configuráveis. O controle virtual no computador da sala é compatível com PlayStation e Xbox, com gatilhos analógicos, e a imagem chega com o menor atraso possível para quem está jogando. Um medidor mostra o atraso da rede.
 - **Reconexão:** quem cai ou fecha a aba entra de novo sem esperar outra aprovação.
-- **Aplicativo:** dá para instalar a Salinha no celular e no computador, com ícone próprio e sem a barra do navegador.
+- **Aplicativo:** dá para instalar a Salinha no celular (pelo navegador) e no Windows (pelo instalador em Releases), com ícone próprio e sem a barra do navegador.
 
 <p align="center"><img src="docs/celular.png" alt="Salinha aberta no celular, com a dona como admin" width="280"></p>
 
@@ -86,11 +86,11 @@ O GitHub Pages já entrega o site em HTTPS, que os navegadores exigem para liber
 ### 3. Modo console (opcional)
 
 1. Instale e configure o cliente de Remote Play do seu console no computador da sala.
-2. Baixe o **[SalinhaControle.exe](../../releases/download/controle/SalinhaControle.exe)** e dê dois cliques. Na primeira vez, ele abre o instalador do driver [ViGEmBus](https://github.com/nefarius/ViGEmBus): aceite até o fim.
+2. Baixe o **[SalinhaInstalador.exe](../../releases/download/windows/SalinhaInstalador.exe)** e escolha **Salinha + controle virtual**. Ele cria os atalhos **Salinha de Jogo** e **Salinha - Controle virtual**. Na primeira vez que o controle abrir, ele chama o instalador do driver [ViGEmBus](https://github.com/nefarius/ViGEmBus): aceite até o fim. Se preferir não instalar nada, use só o [SalinhaControle.exe](../../releases/download/windows/SalinhaControle.exe).
 3. Deixe a janela do controle aberta enquanto estiverem jogando.
 
 > [!TIP]
-> O `.exe` é gerado automaticamente pelo GitHub Actions a partir de [`controle/controle.py`](controle/controle.py) e publicado em **Releases > Controle virtual**. Como ele não é assinado, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações > Executar assim mesmo**. Quem preferir pode rodar pelo Python, com [`controle/Iniciar controle.bat`](controle/Iniciar%20controle.bat).
+> Os dois `.exe` são gerados automaticamente pelo GitHub Actions, a partir de [`controle/controle.py`](controle/controle.py) e [`instalador/salinha.iss`](instalador/salinha.iss), e publicados em **Releases > Salinha para Windows**. Como ele não é assinado, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações > Executar assim mesmo**. Quem preferir pode rodar pelo Python, com [`controle/Iniciar controle.bat`](controle/Iniciar%20controle.bat).
 
 ## Uso
 
@@ -164,12 +164,13 @@ salinha-de-jogo/
 ├── firestore.rules     # regras de segurança do banco
 ├── manifest.webmanifest, sw.js   # instalação como aplicativo
 ├── icones/             # ícones do aplicativo
+├── instalador/         # instalador do Windows (Inno Setup)
 ├── controle/
 │   ├── controle.py     # controle virtual (WebSocket local → ViGEm)
 │   ├── icone.ico
 │   └── Iniciar controle.bat
 ├── .github/workflows/
-│   └── controle-exe.yml  # gera o SalinhaControle.exe
+│   └── controle-exe.yml  # gera o SalinhaInstalador.exe e o SalinhaControle.exe
 └── docs/               # imagens do README
 ```
 
