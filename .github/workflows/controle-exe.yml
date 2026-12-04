@@ -65,8 +65,15 @@ jobs:
           Se o Windows mostrar \"O Windows protegeu o computador\", clique em Mais informações > Executar assim mesmo." \
               || gh release view windows >/dev/null
           fi
+          enviado=0
           for tentativa in 1 2 3; do
-            gh release upload windows dist/SalinhaInstalador.exe --clobber && exit 0
+            gh release upload windows dist/SalinhaInstalador.exe --clobber && { enviado=1; break; }
             echo "Não deu pra enviar, tentando de novo..."; sleep 10
           done
-          exit 1
+          [ "$enviado" = 1 ] || exit 1
+          # deixa a release arrumada: só o instalador, com o texto atual
+          gh release edit windows --title "Salinha para Windows" --notes "Baixe o **SalinhaInstalador.exe** e dê dois cliques. Ele instala a Salinha e o controle virtual.
+
+          Se o Windows mostrar \"O Windows protegeu o computador\", clique em Mais informações > Executar assim mesmo."
+          gh release delete-asset windows SalinhaControle.exe -y 2>/dev/null || true
+          gh release delete controle --cleanup-tag -y 2>/dev/null || true
