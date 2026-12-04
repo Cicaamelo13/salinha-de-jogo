@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
         r = Math.max(1f / 2.3f, Math.min(2.3f, r));
         PictureInPictureParams.Builder b = new PictureInPictureParams.Builder()
                 .setAspectRatio(new Rational(Math.round(r * 1000), 1000));
-        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(videoNaTela && !TelaService.ativo()).setSeamlessResizeEnabled(true);
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(videoNaTela).setSeamlessResizeEnabled(true);
         return b.build();
     }
 
@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
         // Android 12+ já entra sozinho (setAutoEnterEnabled); antes disso, entra aqui
-        if (Build.VERSION.SDK_INT < 31 && videoNaTela && !TelaService.ativo() && telaCheia == null) entrarNaJanelinha();
+        if (Build.VERSION.SDK_INT < 31 && videoNaTela && telaCheia == null) entrarNaJanelinha();
     }
 
     @Override
