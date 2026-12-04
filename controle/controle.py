@@ -1,7 +1,7 @@
 # Salinha de jogo - controle virtual (etapa 2)
 # Roda no notebook onde o PS5 aparece (chiaki-ng ou PS Remote Play).
 # Recebe as teclas e o mouse de quem joga pela Salinha e aperta os botoes
-# de um controle de PS4 virtual, que o Remote Play enxerga como um controle de verdade.
+# de controles virtuais (PlayStation e Xbox), que o computador enxerga como controles de verdade.
 # Quais teclas apertam cada botao e configurado na propria Salinha.
 
 import asyncio
@@ -41,7 +41,32 @@ BOTOES = {
 ESPECIAIS = {"PS": S.DS4_SPECIAL_BUTTON_PS, "TOUCHPAD": S.DS4_SPECIAL_BUTTON_TOUCHPAD}
 VALIDOS = set(BOTOES) | set(ESPECIAIS) | {"L2", "R2", "DUP", "DDOWN", "DLEFT", "DRIGHT"}
 
-pad = vg.VDS4Gamepad()
+# Cria um controle de PlayStation (DS4) e um de Xbox ao mesmo tempo, os dois apertando
+# os mesmos botões. Assim funciona com o chiaki-ng / PS Remote Play e também com o app
+# do Xbox, Steam, jogos de PC e emuladores, sem precisar escolher nada.
+# Pra usar só um deles, troque por "ps" ou "xbox".
+CONTROLES = "ambos"
+
+XB = vg.XUSB_BUTTON
+XBOX = {
+    "CROSS": XB.XUSB_GAMEPAD_A, "CIRCLE": XB.XUSB_GAMEPAD_B,
+    "SQUARE": XB.XUSB_GAMEPAD_X, "TRIANGLE": XB.XUSB_GAMEPAD_Y,
+    "L1": XB.XUSB_GAMEPAD_LEFT_SHOULDER, "R1": XB.XUSB_GAMEPAD_RIGHT_SHOULDER,
+    "L3": XB.XUSB_GAMEPAD_LEFT_THUMB, "R3": XB.XUSB_GAMEPAD_RIGHT_THUMB,
+    "OPTIONS": XB.XUSB_GAMEPAD_START, "CREATE": XB.XUSB_GAMEPAD_BACK, "TOUCHPAD": XB.XUSB_GAMEPAD_BACK,
+    "PS": XB.XUSB_GAMEPAD_GUIDE,
+    "DUP": XB.XUSB_GAMEPAD_DPAD_UP, "DDOWN": XB.XUSB_GAMEPAD_DPAD_DOWN,
+    "DLEFT": XB.XUSB_GAMEPAD_DPAD_LEFT, "DRIGHT": XB.XUSB_GAMEPAD_DPAD_RIGHT,
+}
+
+pads = []
+if CONTROLES in ("ambos", "ps"):
+    pads.append(("ps", vg.VDS4Gamepad()))
+if CONTROLES in ("ambos", "xbox"):
+    try:
+        pads.append(("xbox", vg.VX360Gamepad()))
+    except Exception as erro:
+        print("Não consegui criar o controle de Xbox:", erro)
 vazio = {"b": frozenset(), "lx": 0.0, "ly": 0.0, "rx": 0.0, "ry": 0.0}
 controle = dict(vazio)
 mouse = {"x": 0.0, "y": 0.0, "t": 0.0}
@@ -55,6 +80,11 @@ def eixo(neg, pos):
 def para_byte(v):
     v = max(-1.0, min(1.0, v))
     return max(0, min(255, round(128 + v * 127)))
+
+
+def para_xbox(v):
+    v = max(-1.0, min(1.0, v))
+    return max(-32768, min(32767, round(v * 32767)))
 
 
 def numero(v):
@@ -71,19 +101,10 @@ def direcional(b):
     return mapa.get((x, y), D.DS4_BUTTON_DPAD_NONE)
 
 
-def aplicar():
-    global ultimo
-    b = controle["b"]
-    rx, ry = controle["rx"], controle["ry"]
-    if not rx and not ry and time.monotonic() - mouse["t"] < 0.09:
-        rx, ry = mouse["x"], mouse["y"]
-    estado = (para_byte(controle["lx"]), para_byte(controle["ly"]), para_byte(rx), para_byte(ry), b)
-    if estado == ultimo:
-        return
-    ultimo = estado
+def aplicar_ps(pad, lx, ly, rx, ry, b):
     pad.reset()
-    pad.left_joystick(estado[0], estado[1])
-    pad.right_joystick(estado[2], estado[3])
+    pad.left_joystick(para_byte(lx), para_byte(ly))
+    pad.right_joystick(para_byte(rx), para_byte(ry))
     for nome in b:
         if nome in BOTOES:
             pad.press_button(BOTOES[nome])
@@ -97,6 +118,37 @@ def aplicar():
         pad.right_trigger(255)
     pad.directional_pad(direcional(b))
     pad.update()
+
+
+def aplicar_xbox(pad, lx, ly, rx, ry, b):
+    pad.reset()
+    # no Xbox o eixo vertical é ao contrário: para cima é positivo
+    pad.left_joystick(para_xbox(lx), para_xbox(-ly))
+    pad.right_joystick(para_xbox(rx), para_xbox(-ry))
+    for nome in b:
+        if nome in XBOX:
+            pad.press_button(XBOX[nome])
+    pad.left_trigger(255 if "L2" in b else 0)
+    pad.right_trigger(255 if "R2" in b else 0)
+    pad.update()
+
+
+def aplicar():
+    global ultimo
+    b = controle["b"]
+    rx, ry = controle["rx"], controle["ry"]
+    if not rx and not ry and time.monotonic() - mouse["t"] < 0.09:
+        rx, ry = mouse["x"], mouse["y"]
+    lx, ly = controle["lx"], controle["ly"]
+    estado = (round(lx, 3), round(ly, 3), round(rx, 3), round(ry, 3), b)
+    if estado == ultimo:
+        return
+    ultimo = estado
+    for tipo, pad in pads:
+        try:
+            (aplicar_ps if tipo == "ps" else aplicar_xbox)(pad, lx, ly, rx, ry, b)
+        except Exception as erro:
+            print("Erro no controle", tipo, erro)
 
 
 async def ciclo():
@@ -135,7 +187,7 @@ async def principal():
                re.compile(r"https://[a-z0-9-]+\.netlify\.app")]
     async with serve(conexao, "127.0.0.1", PORTA, origins=origens):
         print("==============================================")
-        print("  Controle virtual da Salinha LIGADO")
+        print("  Controle virtual da Salinha LIGADO (" + " + ".join("PlayStation" if t == "ps" else "Xbox" for t, _ in pads) + ")")
         print("  Deixe esta janela aberta enquanto jogam.")
         print("==============================================")
         await ciclo()
