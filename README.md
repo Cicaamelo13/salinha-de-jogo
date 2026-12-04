@@ -32,7 +32,7 @@ Tudo roda no navegador, no computador ou no celular. O site é um único arquivo
 
 - **Transmissão de tela** em 1080p ou 720p, com o som do computador. Cada pessoa escolhe a qualidade que recebe (1080p, 720p ou 480p), sem afetar as outras.
 - **Voz e chat** entre todas as pessoas da sala, com mudo, troca de microfone e de saída de som, medidor de volume, redução de ruído e cancelamento de eco. Quem está falando ganha um anel verde, cada pessoa pode ter o volume ajustado separadamente, e mensagens novas avisam com som quando a aba está em segundo plano.
-- **Contas** com @ e senha, que funcionam em qualquer aparelho. Perfil, preferências e teclas ficam salvos na nuvem.
+- **Contas** com @ e senha, que funcionam em qualquer aparelho. Perfil, preferências e teclas ficam salvos na nuvem. Cada conta ganha um código de recuperação para criar uma senha nova sozinha, se esquecer.
 - **Salinhas com nome e senha:** a dona escolhe o nome da salinha e, se quiser, uma senha. Com senha, quem souber entra direto. Sem senha, a dona aceita ou recusa cada pedido. Também dá para convidar por link.
 - **Administração pelo celular:** a dona entra na própria sala pelo celular para aceitar pedidos, passar o controle e remover pessoas, enquanto o computador só transmite.
 - **Modo console:** quem assiste pode pedir a vez com **✋ Quero jogar**. Quem recebe o controle joga com um controle de verdade (Xbox, PlayStation ou genérico) ligado no próprio PC, com o controle desenhado na tela do celular, ou com teclado e mouse e teclas configuráveis. O controle virtual no computador da sala é compatível com PlayStation e Xbox, com gatilhos analógicos, e a imagem chega com o menor atraso possível para quem está jogando. Um medidor mostra o atraso da rede.
@@ -155,7 +155,7 @@ O controle virtual cria ao mesmo tempo um controle de PlayStation (DualShock 4) 
 | Sintoma | Solução |
 | --- | --- |
 | "Falta configurar o Firebase" | Preencha o `config.js` (passo 1). |
-| Esqueceu a senha | Quem cuida do Firebase apaga a conta em **Authentication > Usuários**, e a pessoa cria de novo com o mesmo @. Logado, dá pra trocar a senha no perfil. |
+| Esqueceu a senha | Na tela de entrar, clique em **Esqueci a senha** e use o **código de recuperação**. Ele aparece quando a conta é criada e fica no perfil, em **🔑 Ver meu código de recuperação**. |
 | "Não consegui salvar na nuvem" | Confira se as regras do `firestore.rules` foram publicadas. |
 | "A salinha ainda não foi aberta" | A dona precisa abrir a salinha antes de os convidados entrarem. |
 | "Não consegui reservar o nome" | Cole de novo o `firestore.rules` na aba **Regras** do Firestore e publique. |
@@ -199,7 +199,8 @@ salinha-de-jogo/
 - O vídeo e a voz não são gravados nem passam por servidores do projeto.
 - O Firebase guarda apenas o @, o avatar, as preferências e as teclas de cada conta.
 - Ninguém entra numa salinha sem a senha ou sem a aprovação da dona.
-- O nome de cada salinha fica reservado para quem o criou primeiro. A senha não fica salva em lugar nenhum e vale só enquanto a salinha estiver aberta.
+- O nome de cada salinha fica reservado para quem o criou primeiro.
+- Para o "Esqueci a senha", a senha fica guardada no Firestore trancada com o código de recuperação (AES-256, chave tirada do código com PBKDF2). Sem o código, ninguém abre. A senha não fica salva em lugar nenhum e vale só enquanto a salinha estiver aberta.
 
 ## Contribuindo
 
