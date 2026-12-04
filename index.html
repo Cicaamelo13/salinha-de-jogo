@@ -543,16 +543,20 @@ async function boot(errEl,btn){
       errEl.textContent=fechada?'🔒 A salinha “'+partner.sala+'” ainda não foi aberta. Espere a dona abrir pra entrar.':t;status(fechada?'Sala fechada':'Desconectado','')}});
   peer.on('call',call=>{
     const k=call.metadata&&call.metadata.kind;
+    if(host&&k==='screen'){const g=guests.get(call.peer);if(!g||telaDe!==g.id||screen){call.close();return}
+      if(g.scrIn&&g.scrIn!==call)try{g.scrIn.close()}catch(e){}g.scrIn=call;scrCall=call;call.answer();call.on('stream',st=>showRemote(st,g.at));call.on('close',()=>{if(g.scrIn===call)g.scrIn=null;if(scrCall===call){scrCall=null;screenOff()}});return}
     if(host){const g=guests.get(call.peer);if(k==='up'&&g){try{g.upc&&g.upc!==call&&g.upc.close()}catch(e){}g.upc=call;call.answer();
       call.on('stream',st=>{g.up=st;relayFlush()});call.on('close',()=>{if(g.upc===call){g.upc=null;g.up=null}})}else call.close();return}
     if(call.peer===target){
       if(k==='voice'){call.answer(mic);attachVoice(call,call.peer)}
-      else if(k==='screen'){call.answer();scrCall=call;call.on('stream',s=>{showRemote(s);baixoAtraso()});call.on('close',()=>screenOff())}
+      else if(k==='screen'){if(screen){call.close();return}if(scrCall&&scrCall!==call)try{scrCall.close()}catch(e){}call.answer();scrCall=call;call.on('stream',s=>{showRemote(s);baixoAtraso()});call.on('close',()=>{if(scrCall===call){scrCall=null;screenOff()}})}
       else if(k==='relay'){const de=String(call.metadata.from||'');if(!people.some(p=>p.id===de&&!p.host)){call.close();return}relayed.add(de);
         const old=vcalls.get(de);if(old&&old!==call)try{old.close()}catch(e){}vcalls.set(de,call);call.answer();attachVoice(call,de);
         call.on('close',()=>{if(vcalls.get(de)===call){vcalls.delete(de);dropAudio(de)}})}
       else call.close();
       return}
+    if(k==='screen'&&!screen){const p=people.find(x=>x.id===call.peer&&!x.host);if(!p){call.close();return}
+      if(scrCall&&scrCall!==call)try{scrCall.close()}catch(e){}call.answer();scrCall=call;call.on('stream',st=>{showRemote(st,p.at);baixoAtraso()});call.on('close',()=>{if(scrCall===call){scrCall=null;screenOff()}});return}
     if(k==='voice'&&people.some(p=>p.id===call.peer&&!p.host)){const old=vcalls.get(call.peer);if(old&&old!==call)try{old.close()}catch(e){}
       vcalls.set(call.peer,call);call.answer(mic);attachVoice(call,call.peer);call.on('close',()=>{if(vcalls.get(call.peer)===call){vcalls.delete(call.peer);dropAudio(call.peer)}});return}
     call.close()});
@@ -560,7 +564,7 @@ async function boot(errEl,btn){
 function enterRoom(){
   show('sala');const host=isHost();
   pintaSalaId();$('#convite').hidden=false;mostraRede();
-  $('#share').hidden=!host;$('#qual').hidden=!host;$('#qualVer').hidden=host;$('#modoBtn').hidden=!host;$('#volG').hidden=host;$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;if(host)pintaModo();
+  $('#share').hidden=false;$('#qual').hidden=!host;$('#qualVer').hidden=host;$('#modoBtn').hidden=!host;$('#volG').hidden=host;$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;if(host)pintaModo();
   if(host&&estacao){$('#vozBox').hidden=true;$('#volV').hidden=true;sys('Modo estação: este computador só transmite. Entre pelo celular escrevendo “'+salaNome+'” pra assistir e conversar.')}
   else{$('#vozBox').hidden=false;$('#volV').hidden=false;pintaMic();if(mic&&micReal)analisa('eu',mic);if(!micReal)sys('O microfone não foi liberado. Clique na engrenagem ⚙️ do lado do microfone pra liberar, ou converse pelo chat.')}
 }
@@ -593,7 +597,7 @@ function hostReady(){
   setInterval(()=>{const agora=Date.now();for(const g of [...guests.values()]){if(agora-g.visto>16000)gone(g.id,true);else sendTo(g,{t:'ping'})}},5000);
 }
 /* tira a conexão antiga (fantasma) sem anunciar no chat */
-function tirar(g){guests.delete(g.id);semRelay(g);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(g.id);try{g.conn.close()}catch(e){}if(ctrlId===g.id){ctrlId=null;releaseAllRemote()}}
+function tirar(g){guests.delete(g.id);semRelay(g);soltaTela(g);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(g.id);try{g.conn.close()}catch(e){}if(ctrlId===g.id){ctrlId=null;releaseAllRemote()}}
 function refuse(c,why,extra){try{c.send(Object.assign({t:'denied',why},extra||{}))}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},400)}
 function accept(id,admin,voltou){const p=pends.get(id);if(!p)return;pends.delete(id);
   const g={id,conn:p.conn,at:p.at,emo:p.emo,nome:p.nome||'',admin:!!admin,scr:null,voice:null,visto:Date.now()};guests.set(id,g);if(!g.admin)aceitos.add(g.at);
@@ -602,12 +606,12 @@ function accept(id,admin,voltou){const p=pends.get(id);if(!p)return;pends.delete
   if(screen)sendScreenTo(g);
   sys(g.emo+' '+label(g)+(voltou?' voltou pra sala':(g.admin?' (você, pelo celular)':'')+' entrou na sala 💕'));syncAll()}
 function deny(id){const p=pends.get(id);if(!p)return;pends.delete(id);refuse(p.conn,'@'+prof.at+' recusou o pedido.');syncReqs()}
-function gone(id,sumiu){const g=guests.get(id);if(!g)return;guests.delete(id);semRelay(g);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(id);if(sumiu)try{g.conn.close()}catch(e){}
+function gone(id,sumiu){const g=guests.get(id);if(!g)return;guests.delete(id);semRelay(g);soltaTela(g);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(id);if(sumiu)try{g.conn.close()}catch(e){}
   if(ctrlId===id){ctrlId=null;releaseAllRemote()}sys(g.emo+' @'+g.at+(sumiu?' caiu da sala (sem resposta).':' saiu da sala.'));syncAll()}
 function kick(id){const g=guests.get(id);if(!g)return;aceitos.delete(g.at);sendTo(g,{t:'kick'});setTimeout(()=>{try{g.conn.close()}catch(e){}},300);gone(id)}
 function giveCtrl(id){const g=guests.get(id);ctrlId=g?id:null;if(g)g.quer=false;releaseAllRemote();sys(g?'🎮 O controle está com @'+g.at+'.':'O controle voltou pra você.');syncAll()}
-function peopleList(){return [{id:peer?peer.id:'',at:prof.at,emo:prof.emo,nome:prof.nome||'',host:true,station:estacao,console:modoConsole,mudo:!micReal||micMudo},...[...guests.values()].map(g=>({id:g.id,at:g.at,emo:g.emo,nome:g.nome,admin:g.admin,ctrl:g.id===ctrlId,mudo:!!g.mudo,quer:!!g.quer}))]}
-function syncAll(){const list=peopleList();bcast({t:'people',list});renderPeople(list);syncReqs();
+function peopleList(){return [{id:peer?peer.id:'',at:prof.at,emo:prof.emo,nome:prof.nome||'',host:true,station:estacao,console:modoConsole,mudo:!micReal||micMudo,tela:!!peer&&telaDe===peer.id},...[...guests.values()].map(g=>({id:g.id,at:g.at,emo:g.emo,nome:g.nome,admin:g.admin,ctrl:g.id===ctrlId,mudo:!!g.mudo,quer:!!g.quer,tela:telaDe===g.id}))]}
+function syncAll(){const list=peopleList();bcast({t:'people',list});renderPeople(list);syncReqs();pintaShare();
   const n=guests.size;status(n?'Sala aberta · '+n+(n>1?' pessoas':' pessoa'):'Sala aberta · esperando',n?'ok':'wait')}
 function syncReqs(){const list=[...pends.entries()].map(([id,p])=>({id,at:p.at,emo:p.emo,nome:p.nome||''}));for(const g of guests.values())if(g.admin)sendTo(g,{t:'reqs',list});reqs=list;renderReq()}
 function bcast(o,except){for(const g of guests.values())if(g.id!==except)sendTo(g,o)}
@@ -623,6 +627,8 @@ function fromGuest(g,d){if(!d||!d.t)return;g.visto=Date.now();
   else if(d.t==='m'&&g.id===ctrlId&&Number.isFinite(d.x)&&Number.isFinite(d.y)){const c=v=>Math.max(-400,Math.min(400,v));toHelper({mx:c(d.x),my:c(d.y)})}
   else if(d.t==='act'&&g.admin)doAct(d.a,String(d.id||''))
   else if(d.t==='mudo'){g.mudo=!!d.v;syncAll()}
+  else if(d.t==='quer-tela'){if((telaDe&&telaDe!==g.id)||screen){sendTo(g,{t:'tela-ocupada',de:screen?prof.at:atDe(telaDe)})}else{telaDe=g.id;syncAll();sendTo(g,{t:'tela-ok'})}}
+  else if(d.t==='tela-parou'){if(telaDe===g.id){telaDe='';syncAll();if(g.scrIn){try{g.scrIn.close()}catch(e){}g.scrIn=null}screenOff()}}
   else if(d.t==='quer'){const q=!!d.v&&g.id!==ctrlId;if(q&&!g.quer){sys('✋ @'+g.at+' quer jogar.');toast('✋ @'+g.at+' quer jogar');avisoSom()}g.quer=q;syncAll()}
   else if(d.t==='qual'){g.qual=['auto','1080','720','480'].includes(d.v)?d.v:'auto';ajustaQual(g)}
   else if(d.t==='relay'){const o=guests.get(String(d.com||''));if(!o||o.id===g.id)return;relays.add([g.id,o.id].sort().join('|'));
@@ -640,18 +646,33 @@ function doAct(a,id){if(a==='accept')accept(id,false);else if(a==='deny')deny(id
    numa janelinha por cima dos outros apps. No app de Android é o modo janelinha do Android; no navegador,
    o do próprio navegador, quando ele permite. No iPhone o Safari não deixa. */
 const ehIphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function podePip(){const v=$('#vid');if(isHost()||!v.srcObject)return false;return !!window.salinhaNativo||(!ehIphone&&!!document.pictureInPictureEnabled)}
+function podePip(){const v=$('#vid');if(screen||!v.srcObject)return false;return !!window.salinhaNativo||(!ehIphone&&!!document.pictureInPictureEnabled)}
 function pintaPip(){const v=$('#vid');
   if(window.salinhaNativo)try{window.salinhaNativo.postMessage(JSON.stringify({t:'video',on:podePip(),w:v.videoWidth||16,h:v.videoHeight||9}))}catch(e){}}
 $('#vid').addEventListener('loadedmetadata',pintaPip);$('#vid').addEventListener('resize',pintaPip);
 // Chrome: entra na janelinha sozinho quando você troca de aba ou de app (se o navegador permitir)
 try{navigator.mediaSession.setActionHandler('enterpictureinpicture',()=>{if(podePip()&&!window.salinhaNativo)$('#vid').requestPictureInPicture().catch(()=>{})})}catch(e){}
-function modoJanelinha(on){document.body.classList.toggle('pip',!!on&&!isHost())}
+function modoJanelinha(on){document.body.classList.toggle('pip',!!on&&!screen)}
 /* ---------- tela do celular (só no app de Android) ----------
    O app captura a tela e o som e manda pra cá: quadros em JPEG e som em PCM.
    Aqui eles viram um MediaStream comum, que a sala transmite do mesmo jeito que a tela do PC. */
 let telaNativaAtiva=false;
 if(window.salinhaNativo&&!window.salinhaNativo.onmessage)window.salinhaNativo.onmessage=e=>{if(typeof e.data!=='string')return;try{const m=JSON.parse(e.data);if(m.t==='pip')modoJanelinha(m.on)}catch(x){}};
+/* ---------- compartilhar a tela: qualquer pessoa, uma por vez (a dona decide de quem é a vez) ---------- */
+let telaDe='',pedeTelaR=null;const meusEnvios=new Map();
+function quemCompartilha(){if(isHost())return telaDe;const p=people.find(x=>x.tela);return p?p.id:''}
+function atDe(id){if(!id)return '';if(peer&&id===peer.id)return prof.at;if(isHost()){const g=guests.get(id);return g?g.at:''}const p=people.find(x=>x.id===id);return p?p.at:''}
+function pintaShare(){const b=$('#share');if(!b)return;const de=quemCompartilha();
+  if(screen){b.textContent='Parar de compartilhar';b.className='on';b.disabled=false;b.title='';return}
+  if(de&&peer&&de!==peer.id){b.textContent='📺 @'+atDe(de)+' está compartilhando';b.className='';b.disabled=true;b.title='Compartilhar tela não disponível: outra pessoa está compartilhando. Quando ela parar, você pode compartilhar a sua.';return}
+  b.textContent='Compartilhar tela';b.className='hot';b.disabled=false;b.title=''}
+function pedeTela(){return new Promise(r=>{pedeTelaR=r;send({t:'quer-tela'});setTimeout(()=>{if(pedeTelaR===r){pedeTelaR=null;r(false);toast('A dona da sala não respondeu')}},8000)})}
+function enviaTelaPara(id){if(!screen||!peer||id===peer.id||meusEnvios.has(id))return;const c=peer.call(id,screen,{metadata:{kind:'screen'},sdpTransform:preferH264});if(!c)return;meusEnvios.set(id,c);
+  const pc=c.peerConnection;if(pc)pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState!=='connected')return;
+    for(const sd of pc.getSenders()){if(!sd.track||sd.track.kind!=='video')continue;const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)continue;pr.encodings[0].maxBitrate=4500000;pr.encodings[0].maxFramerate=30;sd.setParameters(pr).catch(()=>{})}});
+  c.on('close',()=>{if(meusEnvios.get(id)===c)meusEnvios.delete(id)})}
+function enviaTelaPraTodos(){for(const p of people)enviaTelaPara(p.id)}
+function soltaTela(g){if(g.scrIn){try{g.scrIn.close()}catch(e){}g.scrIn=null}if(telaDe===g.id){telaDe='';setTimeout(()=>{syncAll();screenOff()},0)}}
 function telaDoCelular(hq){return new Promise((ok,falha)=>{
   const N=window.salinhaNativo,t0=performance.now();let resolvido=false,ocupado=false,tsSom=0,wv=null,wa=null,cv=null,cx=null,ac=null,dest=null,proxSom=0;
   const temGerador=typeof MediaStreamTrackGenerator==='function'&&typeof VideoFrame==='function'&&typeof AudioData==='function';
@@ -685,18 +706,23 @@ function telaDoCelular(hq){return new Promise((ok,falha)=>{
   setTimeout(()=>{if(!resolvido){resolvido=true;falha(new Error('O celular não respondeu. Tente de novo.'))}},90000)})}
 $('#share').onclick=async()=>{
   if(screen){stopScreen();return}
-  const hq=$('#qual').value==='1080';
+  const de=quemCompartilha();if(de&&de!==peer.id){toast('@'+atDe(de)+' está compartilhando a tela agora');return}
+  const host=isHost(),hq=host&&$('#qual').value==='1080';
+  if(!host&&!(await pedeTela()))return;
+  const desiste=()=>{if(!host)send({t:'tela-parou'})};
   if(window.salinhaNativo){
-    $('#share').disabled=true;try{screen=await telaDoCelular(hq)}catch(e){sys(e.message||'Compartilhamento cancelado.');return}finally{$('#share').disabled=false}}
-  else if(/Android|iPhone|iPad/i.test(navigator.userAgent)){sys('No celular, compartilhar a tela só funciona pelo app da Salinha para Android.');toast('Use o app da Salinha pra compartilhar a tela do celular');return}
+    $('#share').disabled=true;try{screen=await telaDoCelular(hq)}catch(e){sys(e.message||'Compartilhamento cancelado.');desiste();return}finally{$('#share').disabled=false}}
+  else if(/Android|iPhone|iPad/i.test(navigator.userAgent)){sys('No celular, compartilhar a tela só funciona pelo app da Salinha para Android.');toast('Use o app da Salinha pra compartilhar a tela do celular');desiste();return}
   else{try{screen=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:60},width:{ideal:hq?1920:1280},height:{ideal:hq?1080:720}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,restrictOwnAudio:true},systemAudio:'include',selfBrowserSurface:'exclude'})}
-  catch(e){sys('Compartilhamento cancelado.');return}}
+  catch(e){sys('Compartilhamento cancelado.');desiste();return}}
   const v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
   v.onended=()=>stopScreen();
   if(!screen.getAudioTracks().length&&!telaNativaAtiva)sys('Dica: o som não veio. Escolha “Tela inteira” e marque “Compartilhar áudio do sistema”.');
   const el=$('#vid');el.srcObject=screen;el.muted=true;el.play().catch(()=>{});$('#idle').hidden=true;
-  badge('Transmitindo pra sala');$('#share').textContent='Parar de compartilhar';$('#share').className='on';
-  for(const g of guests.values())sendScreenTo(g)};
+  if(scrCall){try{scrCall.close()}catch(e){}scrCall=null}
+  const el2=$('#vid');el2.srcObject=screen;el2.muted=true;el2.play().catch(()=>{});
+  badge('Transmitindo pra sala');pintaShare();
+  if(host){telaDe=peer.id;syncAll();for(const g of guests.values())sendScreenTo(g)}else enviaTelaPraTodos()};
 $('#qual').value=store.get('salinha-qualidade','1080')==='720'?'720':'1080';
 $('#qualVer').value=['auto','1080','720','480'].includes(store.get('salinha-qual-ver','auto'))?store.get('salinha-qual-ver','auto'):'auto';
 $('#qualVer').onchange=()=>{store.set('salinha-qual-ver',$('#qualVer').value);send({t:'qual',v:$('#qualVer').value});toast('Qualidade: '+$('#qualVer').selectedOptions[0].textContent.replace('Qualidade: ',''))};
@@ -720,9 +746,10 @@ function ajustaQual(g){const pc=g.scr&&g.scr.peerConnection;if(!pc||!screen)retu
 function stopScreen(quiet){
   if(telaNativaAtiva){telaNativaAtiva=false;try{window.salinhaNativo.postMessage(JSON.stringify({t:'parar'}))}catch(e){}setTimeout(pintaPip,0)}
   if(screen)screen.getTracks().forEach(t=>t.stop());screen=null;
-  for(const g of guests.values()){if(g.scr)try{g.scr.close()}catch(e){}g.scr=null}bcast({t:'screen-off'});
-  $('#vid').srcObject=null;badge('');$('#share').textContent='Compartilhar tela';$('#share').className='hot';
-  if(!quiet)idle('Tela pausada','Clique em “Compartilhar tela” pra voltar.')}
+  if(isHost()){for(const g of guests.values()){if(g.scr)try{g.scr.close()}catch(e){}g.scr=null}bcast({t:'screen-off'});if(telaDe===(peer&&peer.id)){telaDe='';syncAll()}}
+  else{for(const c of meusEnvios.values())try{c.close()}catch(e){}meusEnvios.clear();if(conn)send({t:'tela-parou'})}
+  $('#vid').srcObject=null;badge('');pintaShare();
+  if(!quiet)idle('Tela pausada','Quem quiser pode compartilhar a tela agora.')}
 
 /* ---------- quem entra ---------- */
 function desfaz(){try{peer&&peer.destroy()}catch(x){}peer=null;if(mic)mic.getTracks().forEach(t=>t.stop());mic=null}
@@ -761,16 +788,19 @@ setInterval(()=>{if(conn&&!isHost()&&Date.now()-hostVisto>16000){try{conn.close(
 function handle(d){
   hostVisto=Date.now();if(d.t==='ping'){send({t:'pong'});return}if(d.t==='eco'){mostraLat(performance.now()-d.ts);return}if(d.t==='fechou'){const c=conn;conn=null;if(c&&c._fechar)c._fechar();return}
   if(d.t==='chat'){const f=d.from||{};msg({at:clean(f.at)||'?',emo:okEmo(f.emo),nome:cleanNome(f.nome)},String(d.text||'').slice(0,500),false)}
-  else if(d.t==='screen-off')screenOff();
+  else if(d.t==='screen-off'){if(scrCall&&scrCall.peer===target)screenOff()}
+  else if(d.t==='tela-ok'||d.t==='tela-ocupada'){const r=pedeTelaR;pedeTelaR=null;if(r)r(d.t==='tela-ok');if(d.t==='tela-ocupada')toast('@'+clean(d.de||'')+' está compartilhando a tela agora')}
   else if(d.t==='sobe'){if(mic&&!(upCall&&upCall.open)){upCall=peer.call(target,mic,{metadata:{kind:'up'}})}}
   else if(d.t==='people'&&Array.isArray(d.list))onPeople(d.list);
   else if(d.t==='reqs'&&myAdmin&&Array.isArray(d.list)){reqs=d.list.slice(0,10).map(r=>({id:String(r.id||''),at:clean(r.at),emo:okEmo(r.emo),nome:cleanNome(r.nome)}));renderReq()}}
 function onPeople(list){
   const queriam=new Set(people.filter(p=>p.quer).map(p=>p.id));
-  people=list.slice(0,10).map(p=>({id:String(p.id||''),at:clean(p.at),emo:okEmo(p.emo),nome:cleanNome(p.nome),host:!!p.host,station:!!p.station,console:!!p.console,admin:!!p.admin,ctrl:!!p.ctrl,mudo:!!p.mudo,quer:!!p.quer}));
+  people=list.slice(0,10).map(p=>({id:String(p.id||''),at:clean(p.at),emo:okEmo(p.emo),nome:cleanNome(p.nome),host:!!p.host,station:!!p.station,console:!!p.console,admin:!!p.admin,ctrl:!!p.ctrl,mudo:!!p.mudo,quer:!!p.quer,tela:!!p.tela}));
   if(myAdmin)for(const p of people)if(p.quer&&!p.ctrl&&!queriam.has(p.id)){sys('✋ @'+p.at+' quer jogar.');toast('✋ @'+p.at+' quer jogar');avisoSom()}
   const dona=people.find(p=>p.host),antes=hostConsole;hostConsole=!!(dona&&dona.console);
-  renderPeople(people);aplicaModo(antes!==hostConsole);aplicaVol();
+  renderPeople(people);aplicaModo(antes!==hostConsole);aplicaVol();pintaShare();
+  if(screen&&!isHost()){for(const p of people)enviaTelaPara(p.id);for(const [id,c] of meusEnvios)if(!people.some(p=>p.id===id)){try{c.close()}catch(e){}meusEnvios.delete(id)}}
+  if(scrCall&&!people.some(p=>p.id===scrCall.peer)){try{scrCall.close()}catch(e){}scrCall=null;screenOff()}
   const me=people.find(p=>p.id===peer.id),on=!!(me&&me.ctrl);if(on!==ctrlOn&&!myAdmin){gotCtrl(on);sys(on?'🎮 O controle é seu!':'O controle saiu de você.')}
   const others=people.filter(p=>!p.host&&p.id!==peer.id);
   for(const [id,v] of vcalls)if(!others.some(p=>p.id===id)){try{v.close()}catch(e){}vcalls.delete(id);dropAudio(id)}
@@ -905,9 +935,9 @@ function vigia(v,p){let feito=false;const falhou=()=>{if(feito||relayed.has(p.id
   v.on('close',()=>{feito=true;clearTimeout(t)});const pc=v.peerConnection;if(pc)pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed')falhou()})}
 function gotCtrl(on){ctrlOn=on;if(on)querJogar=false;pintaQuer();$('#touchBtn').hidden=!on||!toque;if(!on)tpadLiga(false);$('#play').disabled=!on;if(!on){stopPlay();padNeutro()}baixoAtraso();medeLat();
   $('#helper').textContent=!hostConsole?'':on?(gpAtivo()?'🎮 O controle é seu! Pode jogar com o seu controle ('+gpNome()+').':'🎮 O controle é seu! Ligue um controle no seu PC e já pode jogar, ou clique em “Modo jogar” pra usar teclado e mouse (Esc sai).'):'Quando @'+partner.at+' te der o controle, você joga com o seu controle ou com teclado e mouse.'}
-function showRemote(s){const el=$('#vid');el.srcObject=s;setTimeout(pintaPip,300);saida(el);el.muted=false;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo da sala de @'+partner.at);
+function showRemote(s,de){const el=$('#vid');el.srcObject=s;setTimeout(pintaPip,300);saida(el);el.muted=isHost()&&estacao;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo: tela de @'+(de||partner.at));
   el.play().catch(()=>$('#som').classList.add('show'));sys('A tela apareceu!')}
-function screenOff(){if(isHost())return;$('#vid').srcObject=null;setTimeout(pintaPip,0);if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});badge('');stopPlay();if(conn)idle('Tela pausada','A tela vai aparecer aqui quando ela compartilhar de novo.')}
+function screenOff(){if(screen)return;$('#vid').srcObject=null;setTimeout(pintaPip,0);if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});badge('');if(!isHost())stopPlay();if(conn||isHost())idle('Tela pausada','A tela vai aparecer aqui quando alguém compartilhar.')}
 $('#somBtn').onclick=()=>{$('#vid').play().catch(()=>{});for(const a of audios.values())a.play().catch(()=>{});$('#som').classList.remove('show')};
 $('#volJogo').oninput=e=>{$('#vid').volume=+e.target.value};
 /* celulares só deixam tocar som depois de um toque: qualquer toque na tela destrava a voz e o jogo */

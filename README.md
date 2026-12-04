@@ -32,7 +32,8 @@ Com o **Modo console**, quem está assistindo também pode jogar: a dona passa o
 <td width="50%" valign="top">
 
 ### 📺 Sala
-- Tela compartilhada em 1080p ou 720p, com som
+- Qualquer pessoa compartilha a tela, uma por vez
+- Tela em 1080p ou 720p, com som, também do celular
 - Cada pessoa escolhe a qualidade que recebe
 - Salinhas com nome e, se quiser, senha
 - Convite por link
@@ -85,7 +86,7 @@ Com o **Modo console**, quem está assistindo também pode jogar: a dona passa o
 
 1. Crie sua conta com um @, uma senha e um bonequinho. Guarde o **código de recuperação** que aparece.
 2. **Para abrir uma sala:** vá em **Abrir minha sala aqui**, dê um nome à salinha e clique em **Abrir a sala**. Para uma salinha privada, feche o cadeado e escolha uma senha.
-3. **Para compartilhar:** dentro da sala, clique em **Compartilhar tela** e escolha a tela inteira, com o áudio do sistema.
+3. **Para compartilhar:** dentro da sala, clique em **Compartilhar tela** e escolha a tela inteira, com o áudio do sistema. Qualquer pessoa da sala pode compartilhar, uma por vez: enquanto alguém compartilha, o botão das outras mostra quem está transmitindo. No celular, use o app de Android.
 4. **Para convidar:** mande o nome da salinha (e a senha, se tiver) ou o link de **Copiar convite**.
 5. **Para entrar:** vá em **Entrar numa sala** e escreva o nome. Sem senha, a dona aceita o pedido.
 
