@@ -44,12 +44,14 @@ jobs:
           controle/controle.py
 
       - name: Montar o instalador
-        shell: bash
+        shell: pwsh
         run: |
-          choco install innosetup -y --no-progress >/dev/null || true
-          dono="${GITHUB_REPOSITORY_OWNER,,}"
-          url="https://${dono}.github.io/${GITHUB_REPOSITORY#*/}/"
-          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "//DUrl=${url}" "//DVersao=1.0.${GITHUB_RUN_NUMBER}" instalador/salinha.iss
+          choco install innosetup -y --no-progress | Out-Null
+          $dono = $env:GITHUB_REPOSITORY_OWNER.ToLower()
+          $repo = $env:GITHUB_REPOSITORY.Split('/')[1]
+          $url = "https://$dono.github.io/$repo/"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DUrl=$url" "/DVersao=1.0.$env:GITHUB_RUN_NUMBER" instalador\salinha.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Publicar em Releases
         shell: bash
