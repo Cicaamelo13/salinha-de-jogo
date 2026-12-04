@@ -1,18 +1,17 @@
 <div align="center">
 
+<img src="icones/icone-192.png" alt="" width="96">
+
 # Salinha de Jogo
 
-**Sala online para assistir, conversar e jogar junto. No navegador, no Windows ou no Android.**
+**Assista, converse e jogue junto com quem você gosta, cada um na sua casa.**
 
-[![Acessar](https://img.shields.io/badge/acessar-cicaamelo13.github.io-ff6b8b?style=flat-square)](https://cicaamelo13.github.io/salinha-de-jogo/)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-3fd6b8?style=flat-square)](LICENSE)
-![WebRTC](https://img.shields.io/badge/WebRTC-peer--to--peer-1a1d3d?style=flat-square)
-[![Windows](https://img.shields.io/badge/Windows-instalador-1a1d3d?style=flat-square)](../../releases/tag/windows)
-[![Android](https://img.shields.io/badge/Android-APK-1a1d3d?style=flat-square)](../../releases/tag/android)
+[![Navegador](https://img.shields.io/badge/navegador-online-ff6b8b?style=flat-square)](https://cicaamelo13.github.io/salinha-de-jogo/)
+[![Windows](https://img.shields.io/badge/Windows-instalador-4c5ad6?style=flat-square)](../../releases/tag/windows)
+[![Android](https://img.shields.io/badge/Android-APK-3fd6b8?style=flat-square)](../../releases/tag/android)
 
-**[Acessar no navegador](https://cicaamelo13.github.io/salinha-de-jogo/) · [Baixar para Windows](../../releases/download/windows/SalinhaInstalador.exe) · [Baixar para Android](../../releases/download/android/Salinha.apk)**
-
-[Instalação](#instalação) · [Modo console](#modo-console) · [Problemas comuns](#problemas-comuns)
+### [Acessar no navegador](https://cicaamelo13.github.io/salinha-de-jogo/) · [Baixar para Windows](../../releases/download/windows/SalinhaInstalador.exe) · [Baixar para Android](../../releases/download/android/Salinha.apk)
 
 <br>
 
@@ -20,113 +19,90 @@
 
 </div>
 
+<br>
+
 ## Sobre
 
-A Salinha de Jogo é uma sala privada na web. Quem abre a sala compartilha a tela do computador (um jogo, um filme, qualquer coisa) e as pessoas convidadas assistem em tempo real, conversam por voz e por chat.
+A Salinha de Jogo é uma sala particular na internet. Quem abre a sala compartilha a tela do computador, seja um jogo, um filme ou o que quiser, e as pessoas convidadas assistem ao vivo, conversam por voz e pelo chat.
 
-Com o **Modo console** ligado, a dona da sala pode passar o controle para quem está assistindo. A pessoa joga de casa com teclado e mouse, e os comandos chegam ao console por um controle virtual.
+Com o **Modo console**, quem está assistindo também pode jogar: a dona passa o controle, e a pessoa joga de casa com um controle de verdade, com o controle na tela do celular ou com teclado e mouse. Os comandos chegam ao console por um controle virtual no computador da sala.
 
-Tudo roda no navegador, no computador ou no celular. O site é um único arquivo estático, hospedado de graça no GitHub Pages.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Funcionalidades
+### 📺 Sala
+- Tela compartilhada em 1080p ou 720p, com som
+- Cada pessoa escolhe a qualidade que recebe
+- Salinhas com nome e, se quiser, senha
+- Convite por link
+- Dona administra pelo celular
 
-- **Transmissão de tela** em 1080p ou 720p, com o som do computador. Cada pessoa escolhe a qualidade que recebe (1080p, 720p ou 480p), sem afetar as outras.
-- **Voz e chat** entre todas as pessoas da sala, com mudo, troca de microfone e de saída de som, medidor de volume, redução de ruído e cancelamento de eco. Quem está falando ganha um anel verde, cada pessoa pode ter o volume ajustado separadamente, e mensagens novas avisam com som quando a aba está em segundo plano.
-- **Contas** com @ e senha, que funcionam em qualquer aparelho. Perfil, preferências e teclas ficam salvos na nuvem. Cada conta ganha um código de recuperação para criar uma senha nova sozinha, se esquecer.
-- **Salinhas com nome e senha:** a dona escolhe o nome da salinha e, se quiser, uma senha. Com senha, quem souber entra direto. Sem senha, a dona aceita ou recusa cada pedido. Também dá para convidar por link.
-- **Administração pelo celular:** a dona entra na própria sala pelo celular para aceitar pedidos, passar o controle e remover pessoas, enquanto o computador só transmite.
-- **Modo console:** quem assiste pode pedir a vez com **✋ Quero jogar**. Quem recebe o controle joga com um controle de verdade (Xbox, PlayStation ou genérico) ligado no próprio PC, com o controle desenhado na tela do celular, ou com teclado e mouse e teclas configuráveis. O controle virtual no computador da sala é compatível com PlayStation e Xbox, com gatilhos analógicos, e a imagem chega com o menor atraso possível para quem está jogando. Um medidor mostra o atraso da rede.
-- **Reconexão:** quem cai ou fecha a aba entra de novo sem esperar outra aprovação.
-- **Apps:** além do navegador, tem instalador para **Windows** (já com o controle virtual) e app para **Android**, os dois em Releases.
+</td>
+<td width="50%" valign="top">
 
-<p align="center"><img src="docs/celular.png" alt="Salinha aberta no celular, com a dona como admin" width="280"></p>
+### 🎙️ Conversa
+- Voz e chat entre todo mundo
+- Quem está falando aparece em destaque
+- Volume separado para cada pessoa
+- Troca de microfone e de fone na hora
+- Aviso de mensagem nova
 
-## Como funciona
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-```mermaid
-flowchart LR
-    subgraph Computador da sala
-        A[Jogo, Remote Play ou qualquer janela] --> B[Salinha no Chrome]
-        B -- comandos --> C[Controle virtual]
-        C --> A
-    end
-    B <-- "vídeo, voz e chat (WebRTC)" --> D[Convidados<br>PC ou celular]
-    B -. login e preferências .-> E[(Firebase)]
-    D -. login e preferências .-> E
-```
+### 🎮 Modo console
+- Controle de Xbox, PlayStation ou genérico
+- Controle desenhado na tela do celular
+- Teclado e mouse com teclas configuráveis
+- Botão "Quero jogar" pra pedir a vez
+- Medidor de atraso da rede
 
-O vídeo, a voz e o chat vão direto entre os aparelhos, por WebRTC, sem passar por um servidor próprio. O PeerJS faz só a apresentação inicial entre eles. As contas e as preferências ficam no Firebase (Authentication e Firestore). O controle virtual é um pequeno programa em Python que roda no computador da sala e só aceita conexões do próprio computador.
+</td>
+<td width="50%" valign="top">
 
-## Instalação
+### 👤 Contas
+- Login com @ e senha, em qualquer aparelho
+- Perfil e preferências salvos na nuvem
+- Código de recuperação pra trocar a senha
+- Apps para Windows e Android
 
-### Pré-requisitos
+</td>
+</tr>
+</table>
 
-- Uma conta Google, para o Firebase.
-- Uma conta no GitHub, para hospedar o site.
-- No computador da sala: Windows 10 ou 11 e Google Chrome.
-- Para o Modo console: um cliente de Remote Play, como o [chiaki-ng](https://github.com/streetpea/chiaki-ng).
+<p align="center"><img src="docs/celular.png" alt="Salinha aberta no celular" width="280"></p>
 
-### 1. Firebase
+## Como usar
 
-1. Crie um projeto em [console.firebase.google.com](https://console.firebase.google.com).
-2. Em **Authentication > Método de login**, ative **E-mail/senha**.
-3. Em **Firestore Database**, crie o banco no modo de produção.
-4. Na aba **Regras** do Firestore, cole o conteúdo de [`firestore.rules`](firestore.rules) e publique.
-5. Em **Configurações do projeto > Seus apps**, adicione um app Web e copie os valores de `firebaseConfig` para o [`config.js`](config.js).
+| | |
+| --- | --- |
+| 🌐 **Navegador** | Abra **[cicaamelo13.github.io/salinha-de-jogo](https://cicaamelo13.github.io/salinha-de-jogo/)**. Não precisa instalar nada. |
+| 💻 **Windows** | Baixe o **[SalinhaInstalador.exe](../../releases/download/windows/SalinhaInstalador.exe)** e instale. Ele cria o atalho **Salinha de Jogo** e já traz o controle virtual. |
+| 📱 **Android** | Baixe o **[Salinha.apk](../../releases/download/android/Salinha.apk)** no celular e toque nele para instalar. Se o Android perguntar, permita instalar apps desta fonte. |
 
-> [!NOTE]
-> Os valores do `config.js` não são segredos e podem ficar públicos. Os dados são protegidos pelas regras do Firestore: cada conta só lê e altera as próprias informações.
-
-### 2. Publicação no GitHub Pages
-
-1. Faça um fork deste repositório ou envie os arquivos para um repositório público seu.
-2. Em **Settings > Pages**, escolha **Deploy from a branch**, a branch `main` e a pasta `/ (root)`.
-3. Depois de um ou dois minutos, o site fica disponível em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
-
-O GitHub Pages já entrega o site em HTTPS, que os navegadores exigem para liberar o microfone.
-
-### 3. Modo console (opcional)
-
-1. Instale e configure o cliente de Remote Play do seu console no computador da sala.
-2. Baixe o **[SalinhaInstalador.exe](../../releases/download/windows/SalinhaInstalador.exe)** e instale. Ele instala a Salinha e o controle virtual juntos, e cria os atalhos **Salinha de Jogo** e **Salinha - Controle virtual**. Na primeira vez que o controle abrir, ele chama o instalador do driver [ViGEmBus](https://github.com/nefarius/ViGEmBus): aceite até o fim.
-3. Deixe a janela do controle aberta enquanto estiverem jogando.
+1. Crie sua conta com um @, uma senha e um bonequinho. Guarde o **código de recuperação** que aparece.
+2. **Para abrir uma sala:** vá em **Abrir minha sala aqui**, dê um nome à salinha e clique em **Abrir a sala**. Para uma salinha privada, feche o cadeado e escolha uma senha.
+3. **Para compartilhar:** dentro da sala, clique em **Compartilhar tela** e escolha a tela inteira, com o áudio do sistema.
+4. **Para convidar:** mande o nome da salinha (e a senha, se tiver) ou o link de **Copiar convite**.
+5. **Para entrar:** vá em **Entrar numa sala** e escreva o nome. Sem senha, a dona aceita o pedido.
 
 > [!TIP]
-> O instalador é gerado automaticamente pelo GitHub Actions, a partir de [`controle/controle.py`](controle/controle.py) e [`instalador/salinha.iss`](instalador/salinha.iss), e publicado em **Releases > Salinha para Windows**. Como ele não é assinado, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações > Executar assim mesmo**. Quem preferir pode rodar pelo Python, com [`controle/Iniciar controle.bat`](controle/Iniciar%20controle.bat).
-
-## Uso
-
-**Onde usar:** no navegador, sem instalar nada, ou nos apps:
-
-| | Como instalar |
-| --- | --- |
-| **Windows** | Baixe o [SalinhaInstalador.exe](../../releases/download/windows/SalinhaInstalador.exe) e instale. Ele cria o atalho **Salinha de Jogo** e já traz o controle virtual. |
-| **Android** | Baixe o [Salinha.apk](../../releases/download/android/Salinha.apk) no celular e toque nele. Se o Android perguntar, permita instalar apps desta fonte. |
-
-1. Cada pessoa cria uma conta, uma vez só, com @, senha e um avatar.
-2. A dona entra em **Abrir minha sala aqui**, escolhe o nome da salinha e clica em **Abrir a sala**. Para uma salinha privada, ela fecha o cadeado de **Senha da salinha** e escreve a senha. Para administrar pelo celular, ela marca antes **Este computador só transmite** e depois entra pelo celular com o nome da salinha.
-3. Na sala, ela clica em **Compartilhar tela** e escolhe a tela inteira, com o áudio do sistema.
-4. Para convidar, ela envia o nome da salinha (e a senha, se tiver) ou o link de **Copiar convite**.
-5. Os convidados entram em **Entrar numa sala** com o nome. Se a salinha for privada, o campo de senha aparece. Sem senha, eles aguardam a aprovação.
-
-Na primeira vez, o navegador pede permissão para usar o microfone. No computador que só transmite, essa permissão também ajuda os celulares conectados no mesmo Wi-Fi a encontrarem a sala.
+> Para assistir e conversar pelo celular enquanto o computador só transmite, marque **Este computador só transmite** antes de abrir a sala e depois entre pelo celular com o nome da salinha. Você entra como admin.
 
 ## Modo console
 
-Dentro da sala, a dona liga **Modo console**. A partir daí, aparece **Dar controle** ao lado de cada pessoa. Quem recebe o controle pode jogar de dois jeitos:
+1. No computador da sala, abra o console pelo Remote Play (por exemplo, o [chiaki-ng](https://github.com/streetpea/chiaki-ng) para PlayStation) e deixe em tela cheia.
+2. Abra o atalho **Salinha - Controle virtual**, que vem com o instalador do Windows. Na primeira vez, ele instala o driver do controle: é só aceitar.
+3. Na sala, ligue **Modo console** e clique em **Dar controle** ao lado de quem vai jogar.
 
-- **Controle de verdade:** basta ligar um controle de Xbox, PlayStation ou genérico no PC, por cabo ou Bluetooth, e apertar qualquer botão. Analógicos e gatilhos funcionam como no console.
-- **Controle na tela:** no celular, o botão **📱 Controle na tela** desenha analógicos, direcional e botões por cima do jogo, em tela cheia e na horizontal.
-- **Teclado e mouse:** clicando em **Modo jogar** (Esc sai).
-
-Quem quiser jogar pode clicar em **✋ Quero jogar**: a dona recebe o aviso e o pedido aparece na lista **Na sala**.
-
-Enquanto o controle está com alguém, o canto da tela mostra o atraso da rede até a sala (📶 em ms). Em **Configurar teclas**, cada pessoa ajusta os comandos e a sensibilidade da câmera, e tudo fica salvo na conta.
-
-O controle virtual cria ao mesmo tempo um controle de PlayStation (DualShock 4) e um de Xbox 360. Assim, ele funciona com o chiaki-ng, o Xbox app, a Steam e jogos de PC, sem nenhuma configuração extra.
+Quem recebe o controle joga com um controle ligado no próprio aparelho, com o **📱 Controle na tela** no celular, ou com **Modo jogar** (teclado e mouse). As teclas podem ser trocadas em **Configurar teclas**.
 
 <details>
 <summary><b>Teclas padrão</b> (GTA 6, esquema Clássico)</summary>
+<br>
 
 | Ação | A pé | No veículo |
 | --- | --- | --- |
@@ -152,64 +128,60 @@ O controle virtual cria ao mesmo tempo um controle de PlayStation (DualShock 4) 
 
 ## Problemas comuns
 
-| Sintoma | Solução |
+<details>
+<summary>Ver soluções</summary>
+<br>
+
+| O que acontece | O que fazer |
 | --- | --- |
-| "Falta configurar o Firebase" | Preencha o `config.js` (passo 1). |
-| Esqueceu a senha | Na tela de entrar, clique em **Esqueci a senha** e use o **código de recuperação**. Ele aparece quando a conta é criada e fica no perfil, em **🔑 Ver meu código de recuperação**. |
-| "Não consegui salvar na nuvem" | Confira se as regras do `firestore.rules` foram publicadas. |
-| "A salinha ainda não foi aberta" | A dona precisa abrir a salinha antes de os convidados entrarem. |
-| "Não consegui reservar o nome" | Cole de novo o `firestore.rules` na aba **Regras** do Firestore e publique. |
-| Celular no mesmo Wi-Fi não conecta | Permita o microfone no computador da sala. Se continuar falhando, compare a faixa de Wi-Fi mostrada no erro com a que aparece na sala: se forem diferentes, os aparelhos estão em roteadores diferentes. |
-| Fica em "Conectando…" | Algumas redes, como Wi-Fi de visitantes ou de condomínio, isolam os aparelhos. Teste em outra rede. |
-| Convidados não ouvem o jogo | Compartilhe a tela de novo, escolhendo **Tela inteira** e **Compartilhar áudio do sistema**. |
-| Teclas chegam, mas o jogo não responde | A janela do Remote Play precisa estar em primeiro plano. Confira em `joy.cpl` se o controle virtual recebe os botões. |
-| Android diz "app não instalado" | Desinstale a versão antiga da Salinha e instale o `Salinha.apk` de novo. |
+| Esqueci a senha | Na tela de entrar, clique em **Esqueci a senha** e use o código de recuperação. Ele também fica no perfil. |
+| "A salinha ainda não foi aberta" | A dona precisa abrir a salinha antes. |
+| Celular no mesmo Wi-Fi não conecta | Permita o microfone no computador da sala. Se continuar, os aparelhos podem estar em roteadores diferentes da casa. |
+| Fica em "Conectando…" | Algumas redes, como Wi-Fi de visitantes, isolam os aparelhos. Teste em outra rede. |
+| Ninguém ouve o jogo | Compartilhe a tela de novo, escolhendo **Tela inteira** e **Compartilhar áudio do sistema**. |
+| O controle não mexe no jogo | A janela do Remote Play precisa estar na frente, em tela cheia, e o controle virtual aberto. |
 | Imagem travando | Use 720p na sala e no Remote Play, e cabo de rede no console e no computador. |
+| Windows diz "O Windows protegeu o computador" | Clique em **Mais informações > Executar assim mesmo**. |
+| Android diz "app não instalado" | Desinstale a versão antiga e instale o `Salinha.apk` de novo. |
 
-## Estrutura
+</details>
 
-```
-salinha-de-jogo/
-├── index.html          # aplicação completa (interface, sala, voz, chat e controles)
-├── config.js           # configuração do Firebase
-├── firestore.rules     # regras de segurança do banco
-├── manifest.webmanifest, sw.js   # instalação como aplicativo
-├── icones/             # ícones do aplicativo
-├── instalador/         # instalador do Windows (Inno Setup)
-├── android/            # app de Android (WebView)
-├── controle/
-│   ├── controle.py     # controle virtual (WebSocket local → ViGEm)
-│   ├── icone.ico
-│   └── Iniciar controle.bat
-├── .github/workflows/
-│   ├── controle-exe.yml  # gera o SalinhaInstalador.exe
-│   └── android.yml       # gera o Salinha.apk
-└── docs/               # imagens do README
-```
+## Crie a sua própria Salinha
 
-## Tecnologias
+<details>
+<summary>Passo a passo para publicar uma cópia sua</summary>
+<br>
 
-- [PeerJS](https://peerjs.com) e WebRTC: conexão direta entre os aparelhos.
-- [Firebase](https://firebase.google.com): Authentication e Cloud Firestore.
-- [vgamepad](https://github.com/yannbouteiller/vgamepad) e [ViGEmBus](https://github.com/nefarius/ViGEmBus): controle virtual no Windows.
-- HTML, CSS e JavaScript puros, sem framework e sem etapa de build.
+**1. Firebase** (contas e dados salvos)
 
-## Privacidade
+1. Crie um projeto em [console.firebase.google.com](https://console.firebase.google.com).
+2. Em **Authentication > Método de login**, ative **E-mail/senha**.
+3. Em **Firestore Database**, crie o banco no modo de produção.
+4. Na aba **Regras**, cole o conteúdo de [`firestore.rules`](firestore.rules) e publique.
+5. Em **Configurações do projeto > Seus apps**, adicione um app Web e copie os valores para o [`config.js`](config.js).
 
-- O vídeo e a voz não são gravados nem passam por servidores do projeto.
-- O Firebase guarda apenas o @, o avatar, as preferências e as teclas de cada conta.
-- Ninguém entra numa salinha sem a senha ou sem a aprovação da dona.
-- O nome de cada salinha fica reservado para quem o criou primeiro.
-- Para o "Esqueci a senha", a senha fica guardada no Firestore trancada com o código de recuperação (AES-256, chave tirada do código com PBKDF2). Sem o código, ninguém abre. A senha não fica salva em lugar nenhum e vale só enquanto a salinha estiver aberta.
+Os valores do `config.js` podem ficar públicos: quem protege os dados são as regras do Firestore.
 
-## Contribuindo
+**2. GitHub Pages** (o site)
 
-Sugestões e correções são bem-vindas. Abra uma [issue](../../issues) para relatar um problema ou um pull request com a melhoria.
+1. Faça um fork deste repositório.
+2. Em **Settings > Pages**, escolha **Deploy from a branch**, a branch `main` e a pasta `/ (root)`.
+3. Em um ou dois minutos, o site fica em `https://SEU-USUARIO.github.io/salinha-de-jogo/`.
+
+**3. Apps** (opcional)
+
+O GitHub Actions monta sozinho o instalador do Windows e o app de Android, com o endereço do seu site, e publica em **Releases**. Basta ter a aba **Actions** ativada no fork.
+
+</details>
+
+## Feito com
+
+HTML, CSS e JavaScript puros · [PeerJS](https://peerjs.com) e WebRTC · [Firebase](https://firebase.google.com) · [vgamepad](https://github.com/yannbouteiller/vgamepad) e [ViGEmBus](https://github.com/nefarius/ViGEmBus) · [Inno Setup](https://jrsoftware.org/isinfo.php)
 
 ## Licença
 
-Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
+[MIT](LICENSE) © Cecília Mello
 
----
+<br>
 
-<sub>Projeto independente, sem vínculo com Sony, Microsoft, Rockstar Games ou outras marcas citadas. PlayStation, Xbox e GTA são marcas de seus respectivos donos.</sub>
+<sub>Projeto independente, sem vínculo com Sony, Microsoft, Rockstar Games ou outras marcas citadas.</sub>
