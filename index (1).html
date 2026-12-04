@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salinha de jogo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: carinhoso e brincalhão, noite de jogo a dois
+   IDEA: um sofá virtual diante de uma TV — a tela é o centro, o chat é o braço do sofá
+   PICTURE: a própria tela do jogo, grande, com moldura de TV e brilho
+   COLOUR and TYPE: azul-noite, coral rosado de destaque, verde-água de "conectado"; Baloo 2 + Nunito
+   LAYOUT: cadastro numa coluna; sala com tela à esquerda e chat à direita; empilha no celular */
+:root{--bg:#10122a;--panel:#1a1d3d;--line:#2b2f5c;--ink:#f3f1ff;--mute:#a7a9d6;--hot:#ff6b8b;--ok:#3fd6b8;--warn:#ffc65c;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#22265a 0,transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit}
+button{cursor:pointer;border-radius:14px;padding:11px 18px;min-height:44px;background:var(--panel);color:var(--ink);font-weight:800;border:1px solid var(--line)}
+button:hover{border-color:var(--mute)}
+.hot{background:var(--hot);border-color:var(--hot);color:#2a0a14}
+.on{background:var(--ok);border-color:var(--ok);color:#06231d}
+.wide{width:100%}
+button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0c0e22;color:var(--ink);font-size:16px}
+label,.lbl{display:block;font-weight:800;margin:18px 0 8px}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+header{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px);flex-wrap:wrap}
+header h1{font-size:30px}header h1 span{color:var(--hot)}
+.chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);padding:6px 14px;border-radius:99px;font-size:14px;font-weight:700}
+#me{margin-left:auto;cursor:pointer;min-height:36px;padding:4px 14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}.dot.ok{background:var(--ok)}.dot.wait{background:var(--warn)}
+.page{max-width:560px;margin:3vh auto 40px;padding:0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,34px);box-shadow:0 20px 60px #0007}
+.card h2{font-size:clamp(30px,5vw,42px);text-wrap:balance}
+.at{position:relative}.at input{padding-left:32px}.at:before{content:"@";position:absolute;left:13px;top:12px;color:var(--mute);font-weight:800}
+.emos{display:flex;flex-wrap:wrap;gap:8px}
+.emos button{font-size:24px;padding:0;width:52px;height:52px}
+.emos button[aria-pressed=true]{border:3px solid var(--hot);background:#2a2350}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.roles button{text-align:left;padding:16px;border-radius:18px;display:grid;gap:4px;font-weight:600}
+.roles button b{font-size:17px}.roles button small{color:var(--mute);font-size:14px}
+.roles button[aria-pressed=true]{border:3px solid var(--hot);background:#2a2350}
+.err{color:var(--hot);font-weight:700;min-height:1.5em;margin:12px 0 0}
+.who{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.av{font-size:34px;width:60px;height:60px;border-radius:50%;display:grid;place-content:center;background:#2a2350;flex:none}
+.list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.list li{display:flex;align-items:center;gap:10px;background:#0c0e22;border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px;font-weight:800}
+.list li button{margin-left:auto;min-height:36px;padding:4px 12px;font-size:14px}
+.row{display:flex;gap:8px}.row button{flex:none}
+details{margin-top:18px;color:var(--mute)}summary{cursor:pointer;font-weight:800;color:var(--ink)}details ol{padding-left:20px}details li{margin:6px 0}
+/* sala */
+#sala{grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:0 max(4vw,16px) 24px;max-width:1500px;margin:0 auto}
+.req{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:var(--warn);color:#2b1d00;border-radius:16px;padding:10px 12px 10px 18px;margin-bottom:14px;font-weight:800}
+.req span{margin-right:auto}.req button{min-height:40px;padding:6px 16px}
+.tv{background:#05060f;border-radius:22px;padding:10px;border:1px solid var(--line);box-shadow:0 0 0 6px #171a38,0 30px 80px #000a,0 0 120px #ff6b8b18}
+.screen{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#191c44,#0b0c1f)}
+.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent}
+.idle{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;gap:10px}
+.idle h2{font-size:clamp(22px,3vw,34px)}
+.badge{position:absolute;top:12px;left:12px;background:#000b;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:800;display:none}
+.badge.show{display:block}.badge.play{background:var(--hot);color:#2a0a14}
+.over{position:absolute;inset:0;display:none;place-content:center;background:#000a}.over.show{display:grid}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.vol{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;font-weight:700;margin:0}
+.vol input{width:110px;padding:0;accent-color:var(--hot)}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;min-height:32px;align-items:center}
+.k{background:#0c0e22;border:1px solid var(--line);border-bottom-width:3px;border-radius:8px;padding:3px 9px;font-size:13px;font-weight:800}
+.helper{font-size:14px;color:var(--mute);margin-top:6px}
+.cola{margin-top:10px}.cola dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 18px;margin:12px 0 0}.cola div{display:flex;gap:10px;align-items:center}.cola dt{flex:none}.cola dd{margin:0;color:var(--ink);font-size:14px}
+.chat{background:var(--panel);border:1px solid var(--line);border-radius:22px;display:flex;flex-direction:column;height:min(78vh,720px)}
+.chat h3{font-size:22px;padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+#msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:85%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#262a55;align-self:flex-start;overflow-wrap:anywhere}
+.m.me{background:var(--hot);color:#2a0a14;border-radius:16px 16px 4px 16px;align-self:flex-end}
+.m b{display:block;font-size:12px;opacity:.75}
+.sys{align-self:center;color:var(--mute);font-size:13px;text-align:center}
+form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+form button{padding:0 16px;flex:none}
+[hidden]{display:none!important}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:#06231d;font-weight:800;padding:12px 20px;border-radius:99px;box-shadow:0 10px 30px #0008;z-index:20}
+.ppl{border-bottom:1px solid var(--line);padding:10px 14px 12px;display:grid;gap:8px}
+.ppl h3{font-size:18px;padding:0;border:0}
+.pp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800}
+.tag{font-size:12px;font-weight:700;color:var(--mute);background:#0c0e22;border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.tag.c{color:#06231d;background:var(--ok);border-color:var(--ok)}
+.acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}.acts button{min-height:36px;padding:4px 10px;font-size:13px}
+.chk{display:flex;gap:12px;align-items:flex-start;margin:18px 0 0;font-weight:600;cursor:pointer}.chk input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--hot)}
+select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:0 12px}
+.modal{position:fixed;inset:0;background:#05061099;display:grid;place-items:center;padding:16px;z-index:10}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:24px;width:min(760px,100%);max-height:92vh;overflow-y:auto;padding:clamp(18px,3vw,28px);box-shadow:0 30px 90px #000c}
+.shead{display:flex;align-items:center;gap:12px;justify-content:space-between}.shead h2{font-size:32px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 6px}
+.cnote{min-height:1.4em;color:var(--ok);font-weight:700;margin:6px 0}
+.crow{display:grid;grid-template-columns:52px minmax(0,1fr) 130px 130px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.sym{display:grid;place-content:center;height:40px;border-radius:10px;background:#0c0e22;border:1px solid var(--line);font-weight:800}
+.cn b{display:block}.cn small{color:var(--mute);font-size:13px}
+.slot{min-height:40px;padding:6px 10px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.vazio{color:var(--mute);font-weight:600;border-style:dashed;background:transparent}
+.opts{margin:14px 0;display:grid;gap:12px}.opts .crow{border:0}
+#cfgReset{margin-top:4px}
+.cap{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#10122af2;cursor:pointer;z-index:11;padding:20px}.cap h2{font-size:40px;color:var(--hot)}
+@media(max-width:600px){.crow{grid-template-columns:44px minmax(0,1fr) 1fr}.crow .slot:last-child{grid-column:3}}
+@media(max-width:900px){#sala{grid-template-columns:1fr}.chat{height:60vh}}
+@media(max-width:600px){header h1{font-size:24px}.roles{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.dot.wait{animation:p 1.2s infinite}@keyframes p{50%{opacity:.3}}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Salinha <span>de jogo</span></h1>
+  <div class="chip"><i class="dot" id="dot"></i><span id="status">Desconectado</span></div>
+  <button class="chip" id="me" hidden title="Editar perfil"></button>
+</header>
+
+<!-- 1. conta -->
+<main class="page" id="conta" hidden>
+  <div class="card">
+    <h2 id="cTitle">Entre na sua conta</h2>
+    <p class="hint">A conta guarda o seu @, o bonequinho, a sua sala e as suas teclas. Entre em qualquer aparelho e está tudo lá.</p>
+    <div class="tabs" role="tablist"><button id="tEntrar" type="button">Entrar</button><button id="tCriar" type="button">Criar conta</button></div>
+    <label for="cAt">Seu @</label>
+    <div class="at"><input id="cAt" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="seunome" maxlength="24"></div>
+    <label for="cSenha">Senha</label>
+    <input id="cSenha" type="password" autocomplete="current-password" placeholder="pelo menos 6 letras ou números">
+    <div id="cNovo" hidden>
+      <label for="cSenha2">Repita a senha</label>
+      <input id="cSenha2" type="password" autocomplete="new-password">
+      <span class="lbl">Seu bonequinho</span>
+      <div class="emos" id="emos"></div>
+    </div>
+    <p class="err" id="cErr" role="alert"></p>
+    <button class="hot wide" id="cGo">Entrar</button>
+    <p class="hint" id="cDica">Esqueceu a senha? Quem cuida do Firebase da Salinha pode apagar a conta pra você criar de novo.</p>
+  </div>
+</main>
+
+<!-- 2. início -->
+<main class="page" id="inicio" hidden>
+  <div class="card">
+    <div class="who"><div class="av" id="iAv"></div><div><h2 id="iOi"></h2><p class="hint">O que este aparelho vai fazer agora?</p></div></div>
+    <p class="err" id="iAviso" hidden>⚠️ Não consegui carregar seus dados da nuvem (bonequinho, lista e teclas). Estou tentando de novo. Se não voltar, aperte F5 ou desative o bloqueador de anúncios neste site. Enquanto isso, nada é salvo, pra não apagar seus dados.</p>
+    <div class="tabs"><button id="tSala" type="button">Abrir minha sala aqui</button><button id="tEntra" type="button">Entrar numa sala</button></div>
+    <div id="fSala" hidden>
+      <p class="hint">No computador que vai compartilhar a tela.</p>
+      <span class="lbl">Quem pode pedir pra entrar</span>
+      <div class="row"><div class="at" style="flex:1"><input id="aNew" placeholder="arroba dele" maxlength="24"></div><button id="aAdd">Adicionar</button></div>
+      <ul class="list" id="aList"></ul>
+      <p class="hint" id="aEmpty">Ninguém ainda. Adicione o @ que ele criou no perfil dele.</p>
+      <label class="chk"><input type="checkbox" id="aEst"><span>Este computador só transmite<br><small class="hint" id="aEstH"></small></span></label>
+      <p class="err" id="aErr" role="alert"></p>
+      <button class="hot wide" id="aOpen">Abrir a sala</button>
+      <details>
+        <summary>Como funciona</summary>
+        <ol>
+          <li>Clique em “Abrir a sala” e depois em “Compartilhar tela”. Escolha “Tela inteira” e marque “Compartilhar áudio do sistema”.</li>
+          <li>Quem estiver na sua lista pede pra entrar, e você aceita. Se marcou “Este computador só transmite”, entre pelo celular com o seu próprio @ pra assistir e conversar.</li>
+          <li>Jogando num console pelo Remote Play (como o PS5 com o chiaki-ng)? Dentro da sala, ligue o “Modo console” pra dar o controle a quem está assistindo. Precisa do controle virtual rodando neste computador (veja o README).</li>
+        </ol>
+      </details>
+    </div>
+    <div id="fEntra" hidden>
+      <label for="gHost">@ da dona da sala</label>
+      <div class="at"><input id="gHost" autocapitalize="none" spellcheck="false" placeholder="arroba dela" maxlength="24"></div>
+      <p class="err" id="gErr" role="alert"></p>
+      <button class="hot wide" id="gGo">Entrar na sala</button>
+      <p class="hint">É a dona da sala, entrando pelo celular? Escreva o seu próprio @: você entra direto como admin. As outras pessoas precisam estar na lista dela e esperar ela aceitar.</p>
+    </div>
+  </div>
+</main>
+
+<!-- 3. sala -->
+<main id="sala" style="display:none">
+  <section>
+    <div class="req" id="req" hidden><span id="reqT"></span><button class="on" id="reqY">Aceitar</button><button id="reqN">Recusar</button></div>
+    <div class="tv">
+      <div class="screen" id="stage">
+        <video id="vid" playsinline autoplay></video>
+        <div class="idle" id="idle"><h2 id="idleT">Esperando…</h2><p class="hint" id="idleP"></p></div>
+        <span class="badge" id="badge"></span>
+        <div class="over" id="som"><button class="hot" id="somBtn">Ativar o som 🔊</button></div>
+      </div>
+    </div>
+    <div class="bar">
+      <button class="hot" id="share" hidden>Compartilhar tela</button>
+      <button id="modoBtn" hidden title="Deixa você dar o controle a quem está na sala, pra jogar pelo teclado e mouse. Precisa do controle virtual rodando neste computador.">🎮 Modo console: desligado</button>
+      <select id="qual" hidden aria-label="Qualidade da transmissão"><option value="1080">Nítida · 1080p</option><option value="720">Leve · 720p</option></select>
+      <button id="play" hidden disabled>Modo jogar</button>
+      <button id="cfgBtn" hidden>Configurar teclas</button>
+      <button class="on" id="micBtn">Microfone ligado</button>
+      <button id="full">Tela cheia</button>
+      <label class="vol" id="volG" hidden>Tela <input type="range" id="volJogo" min="0" max="1" step="0.05" value="1"></label>
+      <label class="vol" id="volV">Voz <input type="range" id="volVoz" min="0" max="1" step="0.05" value="1"></label>
+      <button id="sair" style="margin-left:auto">Sair</button>
+    </div>
+    <div class="keys" id="keys"></div>
+    <p class="helper" id="helper"></p>
+    <details class="cola" hidden><summary>Minhas teclas</summary>
+      <p class="hint">No PS5, deixe o GTA 6 no esquema de controle <b>Clássico</b>. Aperte <span class="k" id="colaTroca">V</span> ao entrar e sair do carro. Pra mudar, clique em “Configurar teclas”.</p>
+      <p class="lbl">🚶 A pé</p><dl id="colaPe"></dl>
+      <p class="lbl">🚗 No carro</p><dl id="colaCarro"></dl>
+    </details>
+  </section>
+  <aside class="chat">
+    <div class="ppl"><h3>Na sala</h3><div id="ppl"></div></div>
+    <div id="msgs" aria-live="polite"></div>
+    <form id="form"><input id="txt" placeholder="Escreve aqui…" maxlength="500" autocomplete="off"><button class="hot">Enviar</button></form>
+  </aside>
+</main>
+<div class="modal" id="perfBox" hidden role="dialog" aria-modal="true" aria-labelledby="pfT">
+  <div class="sheet" style="width:min(520px,100%)">
+    <div class="shead"><h2 id="pfT">Seu perfil</h2><button id="pfClose">Fechar</button></div>
+    <span class="lbl">Seu bonequinho</span>
+    <div class="emos" id="pfEmos"></div>
+    <p class="hint" id="pfAt"></p>
+    <p class="err" id="pfErr" role="alert"></p>
+    <button class="hot wide" id="pfSave">Salvar</button>
+    <button class="wide" id="pfLogout" style="margin-top:10px">Sair da conta</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="modal" id="cfgBox" hidden role="dialog" aria-modal="true" aria-labelledby="cfgT">
+  <div class="sheet">
+    <div class="shead"><h2 id="cfgT">Configurar teclas</h2><button id="cfgClose">Pronto</button></div>
+    <p class="hint">Clique numa tecla e aperte a nova, ou clique com o botão do mouse que quiser. Cada botão do controle aceita até duas teclas. Em negrito está o que o botão faz no GTA 6 (esquema Clássico).</p>
+    <div class="tabs"><button id="tabPe" type="button">🚶 A pé</button><button id="tabCarro" type="button">🚗 No carro</button></div>
+    <p class="cnote" id="cfgNote" role="status"></p>
+    <div id="cfgRows"></div>
+    <div class="opts">
+      <div class="crow"><span class="sym">⇄</span><div class="cn"><b>Trocar entre a pé e carro</b><small>aperte ao entrar e sair do carro</small></div><button type="button" class="slot" id="trocaBtn"></button></div>
+      <label class="vol">Velocidade da câmera <input type="range" id="sens" min="0.2" max="3" step="0.1"> <span id="sensV"></span></label>
+      <label class="vol"><input type="checkbox" id="inv" style="width:auto"> Inverter o mouse na vertical</label>
+    </div>
+    <button id="cfgReset" type="button">Voltar ao padrão do GTA 6</button>
+  </div>
+  <div class="cap" id="cap" hidden><div><h2>Aperte a nova tecla</h2><p>…ou clique aqui com o botão do mouse que quiser.</p><p class="hint">Esc cancela · Delete apaga</p></div></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const PFX='salinha-ps5-';
+const EMOS=['🎮','🎀','🐱','🐶','🦊','🐸','👾','🌸','⭐','🍓','🐻','🦄'];
+const NAMES={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Espaço',ShiftLeft:'Shift',ShiftRight:'Shift',ControlLeft:'Ctrl',ControlRight:'Ctrl',AltLeft:'Alt',Backspace:'Apagar',Mouse0:'Clique esq.',Mouse2:'Clique dir.',Mouse1:'Clique meio',Mouse3:'Mouse lateral 1',Mouse4:'Mouse lateral 2',Tab:'Tab',Enter:'Enter',Home:'Home',Delete:'Delete',CapsLock:'Caps Lock',Backquote:'`'};
+const clean=s=>String(s||'').trim().replace(/^@+/,'').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,24);
+const okEmo=e=>EMOS.includes(e)?e:'🎮';
+const cleanNome=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,24);
+const label=p=>'@'+p.at;
+let toastT=null;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},2200)}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const STUN=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
+let turnOk=false;
+async function getIce(){const url=String(window.SALINHA_TURN_URL||'').trim();if(!/^https:\/\//.test(url))return {iceServers:STUN};
+  try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);const r=await fetch(url,{signal:ctl.signal});clearTimeout(t);
+    const j=await r.json();const list=(Array.isArray(j)?j:[]).filter(x=>x&&(typeof x.urls==='string'||Array.isArray(x.urls))).slice(0,12);
+    turnOk=list.length>0;return {iceServers:STUN.concat(list)}}catch(e){return {iceServers:STUN}}}
+
+const DOM='@salinha-de-jogo.app';
+const FB=window.SALINHA_FIREBASE||null;
+const fbOk=!!(FB&&FB.apiKey&&!/COLE/i.test(FB.apiKey)&&window.firebase);
+let auth=null,db=null,user=null;
+if(fbOk){try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}}catch(e){console.error(e)}}
+
+let prof=null,allowed=[],estacao=false,funcao=store.get('salinha-funcao','entra'),hosting=false;
+let peer=null,mic=null,micReal=false,screen=null,ws=null,wsTimer=null;
+/* dona (computador da sala) */
+const guests=new Map(),pends=new Map(),aceitos=new Set();let ctrlId=null,modoConsole=!!store.get('salinha-modo-console',false),hostConsole=false,ultimoHelper='';
+/* quem entra */
+let kicked=false,conn=null,target='',partner={at:'',emo:'🎮'},myAdmin=false,people=[],reqs=[];const vcalls=new Map();
+let carro=false,ctrlOn=false,playing=false,mTimer=null,mAcc={x:0,y:0};const held=new Set();
+const audios=new Map();
+const isHost=()=>hosting,amAdmin=()=>isHost()||myAdmin,consoleAtivo=()=>isHost()?modoConsole:hostConsole;
+
+/* ---------- nuvem ---------- */
+let saveT=null,pendSave={};
+function nuvem(patch){if(!nuvemOk){toast('Sem conexão com a nuvem: não deu pra salvar agora');return}Object.assign(pendSave,patch);clearTimeout(saveT);saveT=setTimeout(()=>{const p=pendSave;pendSave={};
+  if(db&&user)db.collection('usuarios').doc(user.uid).set(Object.assign({atualizado:Date.now()},p),{merge:true}).catch(()=>toast('Não consegui salvar na nuvem'))},500)}
+
+/* ---------- telas ---------- */
+function show(id){for(const s of ['conta','inicio'])$('#'+s).hidden=s!==id;$('#sala').style.display=id==='sala'?'grid':'none';
+  $('#me').hidden=!prof||id==='conta';paintMe()}
+function paintMe(){if(prof)$('#me').textContent=prof.emo+' @'+prof.at+' ✎'}
+function status(t,k){$('#status').textContent=t;$('#dot').className='dot '+(k||'')}
+function start(){let sair=false;try{sair=sessionStorage.getItem('salinha-sair-conta')==='1';sessionStorage.removeItem('salinha-sair-conta')}catch(e){}
+  if(sair&&auth){auth.signOut();return}renderInicio();show('inicio');status('Fora da sala','')}
+
+/* ---------- conta (entrar / criar) ---------- */
+let modoConta='entrar',novoEmo='🎮',novaConta=null;
+function paintConta(){const criar=modoConta==='criar';$('#tEntrar').className=criar?'':'hot';$('#tCriar').className=criar?'hot':'';
+  $('#cNovo').hidden=!criar;$('#cTitle').textContent=criar?'Crie sua conta':'Entre na sua conta';$('#cGo').textContent=criar?'Criar conta':'Entrar';
+  $('#cSenha').autocomplete=criar?'new-password':'current-password';
+  $('#emos').innerHTML=EMOS.map(e=>`<button type="button" data-e="${e}" aria-pressed="${e===novoEmo}" aria-label="bonequinho ${e}">${e}</button>`).join('');
+  if(!fbOk){$('#cErr').textContent='Falta configurar o Firebase: preencha o arquivo config.js (veja o README).';$('#cGo').disabled=true}}
+$('#tEntrar').onclick=()=>{modoConta='entrar';$('#cErr').textContent='';paintConta()};
+$('#tCriar').onclick=()=>{modoConta='criar';$('#cErr').textContent='';paintConta()};
+$('#emos').onclick=e=>{const b=e.target.closest('button');if(!b)return;novoEmo=b.dataset.e;paintConta()};
+function msgErro(e){const c=(e&&e.code)||'';return {'auth/email-already-in-use':'Esse @ já tem dono. Escolha outro, ou entre na conta se for seu.','auth/invalid-credential':'@ ou senha errados.','auth/invalid-login-credentials':'@ ou senha errados.','auth/wrong-password':'@ ou senha errados.','auth/user-not-found':'Não existe conta com esse @. Crie uma na aba “Criar conta”.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.','auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.','auth/network-request-failed':'Sem internet. Confira a conexão.','auth/operation-not-allowed':'O login com senha não está ligado no Firebase (veja o README).','auth/invalid-email':'Use só letras, números e _ no @.'}[c]||('Deu um erro: '+(c||String(e&&e.message||e)))}
+$('#cGo').onclick=async()=>{
+  const at=clean($('#cAt').value),senha=$('#cSenha').value,criar=modoConta==='criar',er=t=>{$('#cErr').textContent=t};
+  if(!fbOk)return;if(!at||at.length<2)return er('Escolha um @ com pelo menos 2 letras (letras, números e _).');
+  if(senha.length<6)return er('A senha precisa de pelo menos 6 caracteres.');
+  if(criar&&senha!==$('#cSenha2').value)return er('As duas senhas não estão iguais.');
+  $('#cGo').disabled=true;er('');
+  try{if(criar){novaConta={at,emo:novoEmo};await auth.createUserWithEmailAndPassword(at+DOM,senha)}
+    else await auth.signInWithEmailAndPassword(at+DOM,senha);
+    $('#cSenha').value='';$('#cSenha2').value=''}
+  catch(e){novaConta=null;er(msgErro(e))}finally{$('#cGo').disabled=!fbOk}};
+$('#cSenha').addEventListener('keydown',e=>{if(e.key==='Enter'&&modoConta==='entrar')$('#cGo').click()});
+let nuvemOk=false,leT=null;
+function aplicar(at,snap){const d=snap.exists?snap.data():{};
+  const nova=!snap.exists&&novaConta&&novaConta.at===at?novaConta:null;novaConta=null;
+  prof={at,emo:okEmo(nova?nova.emo:d.emo)};allowed=Array.isArray(d.lista)?d.lista.map(clean).filter(x=>x&&x!==at).slice(0,30):[];estacao=!!d.estacao;
+  if(d.dona)store.set('salinha-dona',clean(d.dona));
+  if(d.teclas&&typeof d.teclas==='object'){store.set('salinha-teclas',d.teclas);cfg=loadCfg();renderCola()}
+  nuvemOk=true;if(!snap.exists)nuvem({at,emo:prof.emo,lista:[],estacao:false,criado:Date.now()})}
+function lerNuvem(uid){return Promise.race([db.collection('usuarios').doc(uid).get(),new Promise((_,no)=>setTimeout(()=>no(new Error('demorou')),9000))])}
+async function carregar(u,tentativa){
+  const at=clean((u.email||'').split('@')[0]);
+  try{const snap=await lerNuvem(u.uid);if(user!==u)return false;aplicar(at,snap);$('#iAviso').hidden=true;return true}
+  catch(e){if(user!==u)return false;if(tentativa<3){await new Promise(r=>setTimeout(r,2000));return carregar(u,tentativa+1)}return false}}
+if(auth)auth.onAuthStateChanged(async u=>{
+  user=u;nuvemOk=false;clearTimeout(leT);if(!u){prof=null;show('conta');paintConta();status('Desconectado','');return}
+  const at=clean((u.email||'').split('@')[0]);status('Carregando sua conta…','wait');
+  const ok=await carregar(u,1);if(user!==u)return;
+  if(!ok){prof={at,emo:'🎮'};$('#iAviso').hidden=false;
+    const deNovo=async()=>{if(user!==u||nuvemOk)return;if(await carregar(u,3)){renderInicio();paintMe();toast('Seus dados chegaram ✓')}else leT=setTimeout(deNovo,10000)};leT=setTimeout(deNovo,10000)}
+  start()});
+else{show('conta');paintConta()}
+
+/* ---------- perfil (bonequinho e sair da conta) ---------- */
+$('#me').onclick=()=>openPerfBox();
+let pfEmo='🎮';
+function openPerfBox(){if(playing)stopPlay();pfEmo=prof.emo;$('#pfAt').textContent='Você está na conta @'+prof.at+'.';$('#pfErr').textContent='';paintPf();$('#perfBox').hidden=false;$('#pfSave').focus()}
+function paintPf(){$('#pfEmos').innerHTML=EMOS.map(e=>`<button type="button" data-e="${e}" aria-pressed="${e===pfEmo}" aria-label="bonequinho ${e}">${e}</button>`).join('')}
+$('#pfEmos').onclick=e=>{const b=e.target.closest('button');if(!b)return;pfEmo=b.dataset.e;paintPf()};
+$('#pfClose').onclick=()=>{$('#perfBox').hidden=true};
+$('#perfBox').addEventListener('mousedown',e=>{if(e.target===$('#perfBox'))$('#perfBox').hidden=true});
+$('#pfSave').onclick=()=>{if(!nuvemOk)return toast('Espere seus dados carregarem pra trocar o bonequinho');prof={at:prof.at,emo:okEmo(pfEmo)};nuvem({emo:prof.emo});paintMe();$('#perfBox').hidden=true;
+  if($('#sala').style.display==='grid'){if(isHost())syncAll();else send({t:'perfil',emo:prof.emo})}else renderInicio();toast('Perfil salvo ✓')};
+$('#pfLogout').onclick=()=>{$('#perfBox').hidden=true;if($('#sala').style.display==='grid'){try{sessionStorage.setItem('salinha-sair-conta','1')}catch(e){}$('#sair').click()}else if(auth)auth.signOut()};
+
+/* ---------- início: abrir a sala ou entrar numa sala ---------- */
+function renderInicio(){$('#iAv').textContent=prof.emo;$('#iOi').textContent='Oi, @'+prof.at+'!';
+  $('#tSala').className=funcao==='sala'?'hot':'';$('#tEntra').className=funcao==='sala'?'':'hot';$('#fSala').hidden=funcao!=='sala';$('#fEntra').hidden=funcao==='sala';
+  $('#aList').innerHTML=allowed.map((a,i)=>`<li>@${a}<button type="button" data-i="${i}">Remover</button></li>`).join('');
+  $('#aEmpty').hidden=allowed.length>0;$('#aErr').textContent='';$('#aEst').checked=estacao;
+  $('#aEstH').textContent='Sem microfone aqui. Você assiste e conversa pelo celular, entrando na sua própria sala com o @'+prof.at+'.';
+  $('#gHost').value=store.get('salinha-dona','');$('#gErr').textContent=''}
+$('#tSala').onclick=()=>{funcao='sala';store.set('salinha-funcao',funcao);renderInicio()};
+$('#tEntra').onclick=()=>{funcao='entra';store.set('salinha-funcao',funcao);renderInicio()};
+$('#aAdd').onclick=()=>{if(!nuvemOk)return toast('Espere seus dados carregarem pra mexer na lista');const a=clean($('#aNew').value);if(!a)return;if(a===prof.at)return $('#aErr').textContent='Você não precisa se adicionar: com o seu @ você já entra direto.';
+  if(!allowed.includes(a))allowed.push(a);nuvem({lista:allowed});$('#aNew').value='';renderInicio()};
+$('#aNew').addEventListener('keydown',e=>{if(e.key==='Enter')$('#aAdd').click()});
+$('#aList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!nuvemOk)return toast('Espere seus dados carregarem pra mexer na lista');allowed.splice(+b.dataset.i,1);nuvem({lista:allowed});renderInicio()};
+$('#aEst').onchange=e=>{if(!nuvemOk){e.target.checked=estacao;return toast('Espere seus dados carregarem')}estacao=e.target.checked;nuvem({estacao})};
+$('#aOpen').onclick=()=>{hosting=true;boot($('#aErr'),$('#aOpen'))};
+$('#gGo').onclick=()=>{const h=clean($('#gHost').value);if(!h)return $('#gErr').textContent='Escreva o @ da dona da sala.';if(peer)return;
+  store.set('salinha-dona',h);nuvem({dona:h});hosting=false;target=PFX+h;partner={at:h,emo:'🎮'};boot($('#gErr'),$('#gGo'))};
+
+/* ---------- conferir a conta de quem entra ---------- */
+async function verificar(token){if(!token||!FB)return null;
+  try{const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(FB.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:String(token)})});
+    if(!r.ok)return null;const j=await r.json(),em=String((j&&j.users&&j.users[0]&&j.users[0].email)||'').toLowerCase();
+    return em.endsWith(DOM)?clean(em.slice(0,-DOM.length))||null:null}catch(e){return null}}
+
+/* ---------- conexão ---------- */
+function silent(){try{return new AudioContext().createMediaStreamDestination().stream}catch(e){return new MediaStream()}}
+async function getMic(){
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});micReal=true;return s}
+  catch(e){micReal=false;return silent()}}
+async function boot(errEl,btn){
+  if(!window.Peer){errEl.textContent='Não consegui carregar a conexão. Confira a internet e abra de novo.';return}
+  btn.disabled=true;errEl.textContent='';status('Conectando…','wait');
+  const host=isHost();
+  mic=(host&&estacao)?silent():await getMic();
+  const ice=await getIce();
+  peer=new Peer(PFX+prof.at+(host?'':'-'+Math.random().toString(36).slice(2,8)),{debug:1,config:ice});
+  peer.on('open',()=>{boot.tent=0;if(host){enterRoom();hostReady()}else knock(errEl,btn)});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{
+    const t={'unavailable-id':'Sua sala já está aberta em outra aba ou computador. Feche a outra e tente de novo.','peer-unavailable':'A sala de @'+partner.at+' não está aberta. Peça pra ela clicar em “Abrir a sala”.','network':'Sem conexão com o servidor. Confira a internet.','browser-incompatible':'Esse navegador não serve. Use o Chrome ou o Edge.'}[e.type]||'Deu um probleminha na conexão ('+e.type+').';
+    if($('#sala').style.display==='grid'){if(e.type==='peer-unavailable'&&!conn){status('Sala fechada','');idle('A sala não está aberta','Clique em Sair e tente de novo quando ela abrir.');sys(t)}else if(e.type!=='peer-unavailable')sys(t)}
+    else if(e.type==='unavailable-id'&&host&&(boot.tent=(boot.tent||0)+1)<=6){desfaz();errEl.textContent='⏳ Fechando a sala antiga… tentando de novo ('+boot.tent+'/6)';status('Reabrindo a sala…','wait');setTimeout(()=>boot(errEl,btn),5000)}
+    else{const fechada=e.type==='peer-unavailable';desfaz();btn.disabled=false;boot.tent=0;
+      errEl.textContent=fechada?'🔒 A sala de @'+partner.at+' ainda não foi aberta. Espere ela abrir pra entrar.':t;status(fechada?'Sala fechada':'Desconectado','')}});
+  peer.on('call',call=>{
+    const k=call.metadata&&call.metadata.kind;
+    if(host){call.close();return}
+    if(call.peer===target){
+      if(k==='voice'){call.answer(mic);attachVoice(call,call.peer)}
+      else if(k==='screen'){call.answer();call.on('stream',s=>showRemote(s));call.on('close',()=>screenOff())}
+      return}
+    if(k==='voice'&&people.some(p=>p.id===call.peer&&!p.host)){const old=vcalls.get(call.peer);if(old&&old!==call)try{old.close()}catch(e){}
+      vcalls.set(call.peer,call);call.answer(mic);attachVoice(call,call.peer);call.on('close',()=>{if(vcalls.get(call.peer)===call){vcalls.delete(call.peer);dropAudio(call.peer)}});return}
+    call.close()});
+}
+function enterRoom(){
+  show('sala');const host=isHost();
+  $('#share').hidden=!host;$('#qual').hidden=!host;$('#modoBtn').hidden=!host;$('#volG').hidden=host;$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;if(host)pintaModo();
+  if(host&&estacao){$('#micBtn').hidden=true;$('#volV').hidden=true;sys('Modo estação: este computador só transmite. Entre pelo celular com o @'+prof.at+' pra assistir e conversar.')}
+  else if(!micReal){$('#micBtn').textContent='Sem microfone';$('#micBtn').className='';$('#micBtn').disabled=true;sys('O microfone não foi liberado — dá pra conversar pelo chat.')}
+}
+
+/* ---------- computador da sala (dona) ---------- */
+function hostReady(){
+  idle('Sala aberta!','Clique em “Compartilhar tela”.'+(estacao?' Depois entre pelo celular com o @'+prof.at+'.':''));
+  sys('Sala aberta. Quem estiver na sua lista pode pedir pra entrar.');
+  peer.on('connection',c=>{
+    c.on('data',d=>{
+      const g=guests.get(c.peer);if(g&&g.conn===c){fromGuest(g,d);return}
+      if(!d||d.t!=='hello'||pends.has(c.peer)||c.checking)return;c.checking=true;
+      verificar(d.token).then(at=>{
+        if(!c.open)return;if(!at)return refuse(c,'Não consegui confirmar a sua conta. Saia da conta, entre de novo e tente outra vez.');
+        const emo=okEmo(d.emo);
+        for(const [pid,p] of pends)if(p.at===at&&pid!==c.peer){pends.delete(pid);try{p.conn.close()}catch(e){}}
+        const velho=[...guests.values()].find(x=>x.at===at);
+        if(velho){const tinha=ctrlId===velho.id;tirar(velho);pends.set(c.peer,{conn:c,at,emo});accept(c.peer,velho.admin||at===prof.at,true);
+          if(tinha){ctrlId=c.peer;syncAll()}return}
+        if(guests.size>=4)return refuse(c,'A sala está cheia.');
+        if(at===prof.at){pends.set(c.peer,{conn:c,at,emo});accept(c.peer,true);return}
+        if(!allowed.includes(at)){refuse(c,'O seu @ não está na lista de @'+prof.at+'.');sys('@'+at+' tentou entrar, mas não está na lista.');return}
+        if(aceitos.has(at)){pends.set(c.peer,{conn:c,at,emo});accept(c.peer,false,true);return}
+        pends.set(c.peer,{conn:c,at,emo});c.send({t:'wait'});syncReqs()})});
+    c.on('close',()=>{const p=pends.get(c.peer);if(p&&p.conn===c){pends.delete(c.peer);syncReqs()}const g=guests.get(c.peer);if(g&&g.conn===c)gone(c.peer)});
+  });
+  helperLoop();syncAll();
+  /* a cada 5 s a sala chama todo mundo; quem não responde por 16 s saiu sem avisar */
+  setInterval(()=>{const agora=Date.now();for(const g of [...guests.values()]){if(agora-g.visto>16000)gone(g.id,true);else sendTo(g,{t:'ping'})}},5000);
+}
+/* tira a conexão antiga (fantasma) sem anunciar no chat */
+function tirar(g){guests.delete(g.id);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(g.id);try{g.conn.close()}catch(e){}if(ctrlId===g.id){ctrlId=null;releaseAllRemote()}}
+function refuse(c,why){try{c.send({t:'denied',why})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},400)}
+function accept(id,admin,voltou){const p=pends.get(id);if(!p)return;pends.delete(id);
+  const g={id,conn:p.conn,at:p.at,emo:p.emo,nome:p.nome||'',admin:!!admin,scr:null,voice:null,visto:Date.now()};guests.set(id,g);if(!g.admin)aceitos.add(g.at);
+  sendTo(g,{t:'welcome',at:prof.at,emo:prof.emo,nome:prof.nome||'',station:estacao,admin:g.admin});
+  if(!estacao){g.voice=peer.call(id,mic,{metadata:{kind:'voice'}});attachVoice(g.voice,id)}
+  if(screen)sendScreenTo(g);
+  sys(g.emo+' '+label(g)+(voltou?' voltou pra sala':(g.admin?' (você, pelo celular)':'')+' entrou na sala 💕'));syncAll()}
+function deny(id){const p=pends.get(id);if(!p)return;pends.delete(id);refuse(p.conn,'@'+prof.at+' recusou o pedido.');syncReqs()}
+function gone(id,sumiu){const g=guests.get(id);if(!g)return;guests.delete(id);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(id);if(sumiu)try{g.conn.close()}catch(e){}
+  if(ctrlId===id){ctrlId=null;releaseAllRemote()}sys(g.emo+' @'+g.at+(sumiu?' caiu da sala (sem resposta).':' saiu da sala.'));syncAll()}
+function kick(id){const g=guests.get(id);if(!g)return;aceitos.delete(g.at);sendTo(g,{t:'kick'});setTimeout(()=>{try{g.conn.close()}catch(e){}},300);gone(id)}
+function giveCtrl(id){const g=guests.get(id);ctrlId=g?id:null;releaseAllRemote();sys(g?'🎮 O controle está com @'+g.at+'.':'O controle voltou pra você.');syncAll()}
+function peopleList(){return [{id:peer?peer.id:'',at:prof.at,emo:prof.emo,nome:prof.nome||'',host:true,station:estacao,console:modoConsole},...[...guests.values()].map(g=>({id:g.id,at:g.at,emo:g.emo,nome:g.nome,admin:g.admin,ctrl:g.id===ctrlId}))]}
+function syncAll(){const list=peopleList();bcast({t:'people',list});renderPeople(list);syncReqs();
+  const n=guests.size;status(n?'Sala aberta · '+n+(n>1?' pessoas':' pessoa'):'Sala aberta · esperando',n?'ok':'wait')}
+function syncReqs(){const list=[...pends.entries()].map(([id,p])=>({id,at:p.at,emo:p.emo,nome:p.nome||''}));for(const g of guests.values())if(g.admin)sendTo(g,{t:'reqs',list});reqs=list;renderReq()}
+function bcast(o,except){for(const g of guests.values())if(g.id!==except)sendTo(g,o)}
+function sendTo(g,o){try{if(g.conn.open)g.conn.send(o)}catch(e){}}
+function fromGuest(g,d){if(!d||!d.t)return;g.visto=Date.now();
+  if(d.t==='pong')return;if(d.t==='bye'){gone(g.id);return}
+  if(d.t==='chat'){const text=String(d.text||'').slice(0,500).trim();if(!text)return;msg(g,text,false);bcast({t:'chat',from:{at:g.at,emo:g.emo,nome:g.nome},text},g.id)}
+  else if(d.t==='perfil'){g.emo=okEmo(d.emo);syncAll()}
+  else if(d.t==='pad'&&g.id===ctrlId){
+    const n=v=>Number.isFinite(v)?Math.max(-1,Math.min(1,v)):0,b=Array.isArray(d.b)?d.b.filter(x=>IDS.has(x)).slice(0,30):[];
+    const p={b,lx:n(d.lx),ly:n(d.ly),rx:n(d.rx),ry:n(d.ry)};toHelper({pad:p});
+    showKeys(b.map(x=>SYM[x]).concat(p.lx||p.ly?['andando']:[]),'@'+g.at+' apertando:')}
+  else if(d.t==='m'&&g.id===ctrlId&&Number.isFinite(d.x)&&Number.isFinite(d.y)){const c=v=>Math.max(-400,Math.min(400,v));toHelper({mx:c(d.x),my:c(d.y)})}
+  else if(d.t==='act'&&g.admin)doAct(d.a,String(d.id||''))}
+function doAct(a,id){if(a==='accept')accept(id,false);else if(a==='deny')deny(id);else if(a==='ctrl'){if(modoConsole)giveCtrl(id)}else if(a==='unctrl')giveCtrl(null);
+  else if(a==='kick'){const g=guests.get(id);if(g&&!g.admin)kick(id)}}
+$('#share').onclick=async()=>{
+  if(screen){stopScreen();return}
+  const hq=$('#qual').value==='1080';
+  try{screen=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:60},width:{ideal:hq?1920:1280},height:{ideal:hq?1080:720}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,restrictOwnAudio:true},systemAudio:'include',selfBrowserSurface:'exclude'})}
+  catch(e){sys('Compartilhamento cancelado.');return}
+  const v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
+  v.onended=()=>stopScreen();
+  if(!screen.getAudioTracks().length)sys('Dica: o som não veio. Escolha “Tela inteira” e marque “Compartilhar áudio do sistema”.');
+  const el=$('#vid');el.srcObject=screen;el.muted=true;el.play().catch(()=>{});$('#idle').hidden=true;
+  badge('Transmitindo pra sala');$('#share').textContent='Parar de compartilhar';$('#share').className='on';
+  for(const g of guests.values())sendScreenTo(g)};
+$('#qual').value=store.get('salinha-qualidade','1080')==='720'?'720':'1080';
+$('#qual').onchange=()=>{store.set('salinha-qualidade',$('#qual').value);if(!screen)return;const hq=$('#qual').value==='1080',v=screen.getVideoTracks()[0];try{v.contentHint=hq?'detail':'motion'}catch(e){}
+  v.applyConstraints({width:{ideal:hq?1920:1280},height:{ideal:hq?1080:720},frameRate:{ideal:30}}).catch(()=>{});for(const g of guests.values())sendScreenTo(g)};
+/* prefere H.264: no Windows ele costuma usar a placa de vídeo, que comprime melhor gastando menos o processador */
+function preferH264(sdp){try{const L=sdp.split('\r\n'),mi=L.findIndex(l=>l.startsWith('m=video'));if(mi<0)return sdp;
+  const h=L.filter(l=>/^a=rtpmap:\d+ H264\/90000/i.test(l)).map(l=>l.match(/^a=rtpmap:(\d+)/)[1]);if(!h.length)return sdp;
+  const parts=L[mi].split(' '),pts=parts.slice(3);L[mi]=parts.slice(0,3).concat(pts.filter(x=>h.includes(x)),pts.filter(x=>!h.includes(x))).join(' ');return L.join('\r\n')}catch(e){return sdp}}
+function sendScreenTo(g){
+  if(g.scr)try{g.scr.close()}catch(e){}
+  const hq=$('#qual').value==='1080';
+  const call=peer.call(g.id,screen,{metadata:{kind:'screen'},sdpTransform:preferH264});g.scr=call;const pc=call.peerConnection,max=hq?9000000:4500000;
+  if(pc)pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState!=='connected')return;
+    for(const s of pc.getSenders()){if(!s.track||s.track.kind!=='video')continue;const p=s.getParameters();if(!p.encodings||!p.encodings.length)continue;p.encodings[0].maxBitrate=max;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=1;p.degradationPreference=hq?'maintain-resolution':'balanced';s.setParameters(p).catch(()=>{})}})}
+function stopScreen(quiet){
+  if(screen)screen.getTracks().forEach(t=>t.stop());screen=null;
+  for(const g of guests.values()){if(g.scr)try{g.scr.close()}catch(e){}g.scr=null}bcast({t:'screen-off'});
+  $('#vid').srcObject=null;badge('');$('#share').textContent='Compartilhar tela';$('#share').className='hot';
+  if(!quiet)idle('Tela pausada','Clique em “Compartilhar tela” pra voltar.')}
+
+/* ---------- quem entra ---------- */
+function desfaz(){try{peer&&peer.destroy()}catch(x){}peer=null;if(mic)mic.getTracks().forEach(t=>t.stop());mic=null}
+function knock(errEl,btn){
+  status('Procurando a sala de @'+partner.at+'…','wait');
+  const c=peer.connect(target,{reliable:true});let resposta=false,abriu=false;
+  const naoAbriu=setTimeout(()=>{if(abriu)return;desfaz();btn.disabled=false;status('Sem conexão','');
+    errEl.textContent=turnOk?'Não consegui chegar na sala: a conexão entre as redes está bloqueada. Tente outra rede.':'Não consegui chegar na sala: a rede bloqueou a conexão direta (comum no mesmo Wi-Fi ou no 4G de algumas operadoras). Tente em outra rede, ou ligue o servidor de retransmissão (TURN) no config.js.'},20000);
+  const demora=setTimeout(()=>{if(resposta||conn)return;status('Sem conexão','');
+    idle('Não consegui chegar na sala',turnOk?'A conexão entre as redes de vocês está bloqueada. Tentem outra rede (por exemplo, outro Wi-Fi) e entrem de novo.':'A sala está aberta, mas a rede bloqueou a conexão direta (comum em 4G/5G e em algumas operadoras). Teste no mesmo Wi-Fi, ou peça pra dona da Salinha ligar o servidor de retransmissão (TURN) no config.js.');
+    sys('A conexão não abriu. Veja a mensagem na tela.')},20000);
+  c.on('error',()=>{});
+  c.on('open',async()=>{abriu=true;clearTimeout(naoAbriu);enterRoom();idle('Batendo na porta de @'+partner.at+'…');status('Chamando @'+partner.at+'…','wait');let token='';try{token=await auth.currentUser.getIdToken()}catch(e){}c.send({t:'hello',token,emo:prof.emo})});
+  c.on('data',d=>{
+    if(!d||!d.t)return;resposta=true;clearTimeout(demora);
+    if(d.t==='wait'){status('Esperando @'+partner.at+' aceitar','wait');idle('Pedido enviado 💌','Esperando @'+partner.at+' aceitar você na sala.')}
+    else if(d.t==='welcome'){conn=c;hostVisto=Date.now();myAdmin=!!d.admin;partner={at:clean(d.at)||partner.at,emo:okEmo(d.emo),nome:cleanNome(d.nome)};
+      status('Na sala de '+partner.emo+' @'+partner.at,'ok');sys(myAdmin?'Você entrou na sua sala como admin 👑':'Você entrou na sala de @'+partner.at+' 💕');
+      if(myAdmin){$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;aplicaModo(false)}else gotCtrl(false);
+      if(!$('#vid').srcObject)idle('Você está na sala!','Esperando a tela aparecer.')}
+    else if(d.t==='denied'){status('Não deu pra entrar','');idle('Não deu pra entrar',String(d.why||'').slice(0,120));sys(String(d.why||'Pedido recusado.').slice(0,120))}
+    else if(d.t==='kick'){kicked=true;sys('Você foi tirado da sala.')}
+    else if(c===conn)handle(d)});
+  c._fechar=()=>{stopPlay();gotCtrl(false);
+    for(const [id,v] of vcalls){try{v.close()}catch(e){}dropAudio(id)}vcalls.clear();dropAudio(target);
+    people=[];renderPeople([]);reqs=[];renderReq();screenOff();if(kicked){status('Fora da sala','');idle('Você saiu da sala','A dona da sala tirou você.')}else{sys('A sala fechou.');status('Sala fechada','');idle('A sala fechou','Clique em Sair e entre de novo quando ela reabrir.')}};
+  c.on('close',()=>{if(c!==conn)return;conn=null;c._fechar()});
+}
+let hostVisto=0;
+setInterval(()=>{if(conn&&!isHost()&&Date.now()-hostVisto>16000){sys('Perdi a conexão com a sala.');try{conn.close()}catch(e){}const c=conn;conn=null;if(c&&c._fechar)c._fechar()}},4000);
+function handle(d){
+  hostVisto=Date.now();if(d.t==='ping'){send({t:'pong'});return}if(d.t==='fechou'){const c=conn;conn=null;if(c&&c._fechar)c._fechar();return}
+  if(d.t==='chat'){const f=d.from||{};msg({at:clean(f.at)||'?',emo:okEmo(f.emo),nome:cleanNome(f.nome)},String(d.text||'').slice(0,500),false)}
+  else if(d.t==='screen-off')screenOff();
+  else if(d.t==='people'&&Array.isArray(d.list))onPeople(d.list);
+  else if(d.t==='reqs'&&myAdmin&&Array.isArray(d.list)){reqs=d.list.slice(0,10).map(r=>({id:String(r.id||''),at:clean(r.at),emo:okEmo(r.emo),nome:cleanNome(r.nome)}));renderReq()}}
+function onPeople(list){
+  people=list.slice(0,10).map(p=>({id:String(p.id||''),at:clean(p.at),emo:okEmo(p.emo),nome:cleanNome(p.nome),host:!!p.host,station:!!p.station,console:!!p.console,admin:!!p.admin,ctrl:!!p.ctrl}));
+  const dona=people.find(p=>p.host),antes=hostConsole;hostConsole=!!(dona&&dona.console);
+  renderPeople(people);aplicaModo(antes!==hostConsole);
+  const me=people.find(p=>p.id===peer.id),on=!!(me&&me.ctrl);if(on!==ctrlOn&&!myAdmin){gotCtrl(on);sys(on?'🎮 O controle é seu!':'O controle saiu de você.')}
+  const others=people.filter(p=>!p.host&&p.id!==peer.id);
+  for(const [id,v] of vcalls)if(!others.some(p=>p.id===id)){try{v.close()}catch(e){}vcalls.delete(id);dropAudio(id)}
+  for(const p of others)if(peer.id<p.id&&!vcalls.has(p.id)){const v=peer.call(p.id,mic,{metadata:{kind:'voice'}});if(!v)continue;vcalls.set(p.id,v);attachVoice(v,p.id);
+    v.on('close',()=>{if(vcalls.get(p.id)===v){vcalls.delete(p.id);dropAudio(p.id)}})}}
+function gotCtrl(on){ctrlOn=on;$('#play').disabled=!on;if(!on)stopPlay();
+  $('#helper').textContent=!hostConsole?'':on?'🎮 O controle é seu! Clique em “Modo jogar” (ou dê dois cliques na tela). O mouse vira a câmera. Esc pra sair.':'Quando @'+partner.at+' te der o controle, o botão “Modo jogar” acende.'}
+function showRemote(s){const el=$('#vid');el.srcObject=s;el.muted=false;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo da sala de @'+partner.at);
+  el.play().catch(()=>$('#som').classList.add('show'));sys('A tela apareceu!')}
+function screenOff(){if(isHost())return;$('#vid').srcObject=null;badge('');stopPlay();if(conn)idle('Tela pausada','A tela vai aparecer aqui quando ela compartilhar de novo.')}
+$('#somBtn').onclick=()=>{$('#vid').play().catch(()=>{});for(const a of audios.values())a.play().catch(()=>{});$('#som').classList.remove('show')};
+$('#volJogo').oninput=e=>{$('#vid').volume=+e.target.value};
+/* celulares só deixam tocar som depois de um toque: qualquer toque na tela destrava a voz e o jogo */
+document.addEventListener('pointerdown',()=>{const v=$('#vid');if(v.srcObject&&v.paused)v.play().catch(()=>{});for(const x of audios.values())if(x.paused)x.play().catch(()=>{});if(![...audios.values()].some(x=>x.paused))$('#som').classList.remove('show')},true);
+
+/* ---------- lista de quem está na sala ---------- */
+function renderPeople(list){const box=$('#ppl');box.textContent='';
+  if(!list.length){const p=document.createElement('p');p.className='hint';p.textContent='Ninguém por aqui ainda.';box.append(p);return}
+  const myId=peer?peer.id:'';
+  for(const p of list){const row=document.createElement('div');row.className='pp';
+    const n=document.createElement('span');n.textContent=p.emo+' '+label(p);row.append(n);
+    const tag=(t,c)=>{const s=document.createElement('span');s.className='tag'+(c?' c':'');s.textContent=t;row.append(s)};
+    if(p.id===myId)tag('você');if(p.host)tag(p.station?'🖥️ estação':'👑 dona');if(p.admin)tag('👑 admin');if(p.ctrl)tag('🎮 com o controle',true);
+    if(amAdmin()&&!p.host&&!p.admin){const acts=document.createElement('div');acts.className='acts';
+      const b=(t,a,cls)=>{const x=document.createElement('button');x.type='button';x.textContent=t;x.dataset.a=a;x.dataset.id=p.id;if(cls)x.className=cls;acts.append(x)};
+      if(consoleAtivo())p.ctrl?b('Pegar controle','unctrl'):b('Dar controle','ctrl','on');b('Tirar','kick');row.append(acts)}
+    box.append(row)}}
+$('#ppl').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;act(b.dataset.a,b.dataset.id)});
+function act(a,id){if(isHost())doAct(a,id);else if(myAdmin)send({t:'act',a,id})}
+function renderReq(){const r=amAdmin()&&reqs[0];$('#req').hidden=!r;if(r)$('#reqT').textContent=r.emo+' '+label(r)+' quer entrar na sala'+(reqs.length>1?' (+'+(reqs.length-1)+')':'')}
+$('#reqY').onclick=()=>{const r=reqs[0];if(r)act('accept',r.id)};
+$('#reqN').onclick=()=>{const r=reqs[0];if(r)act('deny',r.id)};
+
+/* ---------- controle configurável ---------- */
+const ALVOS=[['LUP','L↑','Analógico esquerdo · cima'],['LDOWN','L↓','Analógico esquerdo · baixo'],['LLEFT','L←','Analógico esquerdo · esquerda'],['LRIGHT','L→','Analógico esquerdo · direita'],
+ ['CROSS','✕','Xis'],['CIRCLE','○','Bola'],['SQUARE','□','Quadrado'],['TRIANGLE','△','Triângulo'],
+ ['L1','L1','L1'],['R1','R1','R1'],['L2','L2','L2'],['R2','R2','R2'],['L3','L3','L3 (apertar analógico esq.)'],['R3','R3','R3 (apertar analógico dir.)'],
+ ['DUP','D↑','Direcional · cima'],['DDOWN','D↓','Direcional · baixo'],['DLEFT','D←','Direcional · esquerda'],['DRIGHT','D→','Direcional · direita'],
+ ['RUP','R↑','Câmera · cima'],['RDOWN','R↓','Câmera · baixo'],['RLEFT','R←','Câmera · esquerda'],['RRIGHT','R→','Câmera · direita'],
+ ['OPTIONS','☰','Options'],['CREATE','⧉','Create'],['TOUCHPAD','▭','Touchpad'],['PS','PS','Botão PS']];
+const IDS=new Set(ALVOS.map(a=>a[0])),SYM=Object.fromEntries(ALVOS.map(a=>[a[0],a[1]]));
+const CAM='Câmera (o mouse já faz isso)';
+const DICA={pe:{LUP:'Andar',LDOWN:'Andar',LLEFT:'Andar',LRIGHT:'Andar',CROSS:'Correr',SQUARE:'Pular / escalar · soco mirando',CIRCLE:'Soco',TRIANGLE:'Interagir / entrar no carro',L1:'Guardar arma · segurar: armas',R1:'Cobertura',L2:'Mirar',R2:'Atirar',L3:'Agachar',R3:'Olhar pra trás',DUP:'Celular',DLEFT:'Rádio',DDOWN:'Objetivo / minimapa',DRIGHT:'Parceiro / detonar',RUP:CAM,RDOWN:CAM,RLEFT:CAM,RRIGHT:CAM,OPTIONS:'Pausar',TOUCHPAD:'Mapa'},
+ carro:{LLEFT:'Virar',LRIGHT:'Virar',R2:'Acelerar',L2:'Frear / ré',CROSS:'Freio de mão',R1:'Atirar do carro',SQUARE:'Farol · segurar: abaixar',L3:'Buzina / nitro',TRIANGLE:'Sair do carro',CIRCLE:'Soco',R3:'Olhar pra trás',DUP:'Celular',DLEFT:'Seta esquerda',DRIGHT:'Seta direita',DDOWN:'Objetivo / minimapa',RUP:CAM,RDOWN:CAM,RLEFT:CAM,RRIGHT:CAM,OPTIONS:'Pausar',TOUCHPAD:'Mapa'}};
+const PADRAO={pe:{LUP:['KeyW'],LDOWN:['KeyS'],LLEFT:['KeyA'],LRIGHT:['KeyD'],CROSS:['ShiftLeft'],SQUARE:['Space'],CIRCLE:['KeyR'],TRIANGLE:['KeyE','KeyF'],L1:['Tab'],R1:['KeyQ'],L2:['Mouse2'],R2:['Mouse0'],L3:['KeyX'],R3:['KeyC'],DUP:['ArrowUp'],DDOWN:['ArrowDown'],DLEFT:['ArrowLeft'],DRIGHT:['ArrowRight'],OPTIONS:['KeyP','Enter'],CREATE:['Backspace'],TOUCHPAD:['KeyM'],PS:['Home']},
+ carro:{LLEFT:['KeyA'],LRIGHT:['KeyD'],R2:['KeyW'],L2:['KeyS','Mouse2'],CROSS:['Space'],R1:['Mouse0'],SQUARE:['KeyH'],L3:['KeyE'],TRIANGLE:['KeyF'],CIRCLE:['KeyR'],R3:['KeyC'],DUP:['ArrowUp'],DDOWN:['ArrowDown'],DLEFT:['ArrowLeft'],DRIGHT:['ArrowRight'],OPTIONS:['KeyP','Enter'],CREATE:['Backspace'],TOUCHPAD:['KeyM'],PS:['Home']},
+ troca:'KeyV',sens:1,inv:false};
+function loadCfg(){const base=JSON.parse(JSON.stringify(PADRAO)),c=store.get('salinha-teclas',null);if(!c||typeof c!=='object')return base;
+  for(const m of ['pe','carro'])if(c[m]&&typeof c[m]==='object'){base[m]={};for(const [k,v] of Object.entries(c[m]))if(IDS.has(k)&&Array.isArray(v))base[m][k]=v.filter(x=>typeof x==='string'&&/^[A-Za-z0-9]{1,20}$/.test(x)).slice(0,2)}
+  if(typeof c.troca==='string'&&/^[A-Za-z0-9]{1,20}$/.test(c.troca))base.troca=c.troca;
+  if(Number.isFinite(c.sens))base.sens=Math.max(.2,Math.min(3,c.sens));base.inv=!!c.inv;return base}
+let cfg=loadCfg(),cfgMode='pe',capturing=null,lastPad='';
+function saveCfg(){store.set('salinha-teclas',cfg);nuvem({teclas:cfg})}
+function keyName(c){return NAMES[c]||c.replace(/^Key|^Digit|^Numpad/,'')}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function padState(){const m=carro?cfg.carro:cfg.pe,on=id=>(m[id]||[]).some(k=>held.has(k));
+  const b=ALVOS.map(a=>a[0]).filter(id=>!/^[LR](UP|DOWN|LEFT|RIGHT)$/.test(id)&&on(id));
+  let lx=(on('LRIGHT')?1:0)-(on('LLEFT')?1:0),ly=(on('LDOWN')?1:0)-(on('LUP')?1:0);if(lx&&ly){lx*=.7071;ly*=.7071}
+  return {b,lx,ly,rx:(on('RRIGHT')?1:0)-(on('RLEFT')?1:0),ry:(on('RDOWN')?1:0)-(on('RUP')?1:0)}}
+function pushPad(){const s=playing?padState():{b:[],lx:0,ly:0,rx:0,ry:0},j=JSON.stringify(s);if(j!==lastPad){lastPad=j;send({t:'pad',...s})}
+  showKeys(playing?[...held].map(keyName):[],'Você está apertando:')}
+
+function startPlay(){if(!conn||!ctrlOn)return;closeCfg();playing=true;$('#play').textContent='Sair do modo jogar (Esc)';$('#play').className='on';playBadge();$('#play').blur();
+  try{const r=$('#stage').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}
+  clearInterval(mTimer);mTimer=setInterval(()=>{if(mAcc.x||mAcc.y){send({t:'m',x:Math.round(mAcc.x*cfg.sens),y:Math.round(mAcc.y*cfg.sens*(cfg.inv?-1:1))});mAcc={x:0,y:0}}},33);pushPad()}
+function playBadge(){badge('Modo jogar · '+(carro?'🚗 no carro':'🚶 a pé')+' · '+keyName(cfg.troca)+' troca · Esc sai',true)}
+function stopPlay(){if(!playing)return;playing=false;clearInterval(mTimer);mAcc={x:0,y:0};if(document.pointerLockElement)document.exitPointerLock();held.clear();pushPad();$('#play').textContent='Modo jogar';$('#play').className='';badge($('#vid').srcObject?'Ao vivo da sala de @'+partner.at:'')}
+$('#play').onclick=()=>playing?stopPlay():startPlay();
+$('#stage').addEventListener('dblclick',()=>{if(!isHost()&&!playing)startPlay()});
+addEventListener('keydown',e=>{
+  if(capturing){e.preventDefault();e.stopPropagation();if(e.code==='Escape')finishCap();else if(e.code==='Delete')finishCap('');else finishCap(e.code);return}
+  if(!$('#cfgBox').hidden&&e.code==='Escape'){closeCfg();return}
+  if(!playing)return;if(e.code==='Escape'){stopPlay();return}e.preventDefault();if(e.repeat)return;
+  if(e.code===cfg.troca){carro=!carro;playBadge();pushPad();return}
+  held.add(e.code);pushPad()},true);
+addEventListener('keyup',e=>{if(!playing)return;e.preventDefault();if(held.delete(e.code))pushPad()});
+document.addEventListener('pointerlockchange',()=>{if(playing&&!document.pointerLockElement)stopPlay()});
+document.addEventListener('mousemove',e=>{if(playing&&document.pointerLockElement){mAcc.x+=e.movementX;mAcc.y+=e.movementY}});
+$('#stage').addEventListener('mousedown',e=>{if(!playing)return;e.preventDefault();held.add('Mouse'+e.button);pushPad()});
+document.addEventListener('mouseup',e=>{if(!playing)return;if(held.delete('Mouse'+e.button))pushPad()});
+$('#stage').addEventListener('contextmenu',e=>{if(playing)e.preventDefault()});
+addEventListener('blur',()=>{if(playing){held.clear();pushPad()}});
+function showKeys(list,label){const k=$('#keys');k.textContent='';if(!list.length)return;
+  const l=document.createElement('span');l.className='hint';l.style.margin='0';l.textContent=label;k.append(l);
+  for(const c of list){const s=document.createElement('span');s.className='k';s.textContent=c;k.append(s)}}
+function releaseAllRemote(){toHelper({pad:{b:[],lx:0,ly:0,rx:0,ry:0}});showKeys([],'')}
+function toHelper(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+
+/* ---------- tela de configurar teclas ---------- */
+function openCfg(){if(playing)stopPlay();$('#cfgBox').hidden=false;renderCfg();$('#cfgClose').focus()}
+function closeCfg(){capturing=null;$('#cap').hidden=true;$('#cfgBox').hidden=true}
+function note(t){$('#cfgNote').textContent=t}
+function renderCfg(){const m=cfg[cfgMode],d=DICA[cfgMode];
+  $('#tabPe').className=cfgMode==='pe'?'hot':'';$('#tabCarro').className=cfgMode==='carro'?'hot':'';
+  const rows=ALVOS.slice().sort((a,b)=>(d[b[0]]?1:0)-(d[a[0]]?1:0));
+  $('#cfgRows').innerHTML=rows.map(([id,sym,nome])=>{const k=m[id]||[];
+    return `<div class="crow"><span class="sym">${esc(sym)}</span><div class="cn"><b>${esc(d[id]||nome)}</b><small>${esc(d[id]?nome:'sem uso no GTA')}</small></div>`+
+      [0,1].map(i=>`<button type="button" class="slot${k[i]?'':' vazio'}" data-id="${id}" data-i="${i}">${k[i]?esc(keyName(k[i])):(i?'+ outra':'nenhuma')}</button>`).join('')+'</div>'}).join('');
+  $('#trocaBtn').textContent=keyName(cfg.troca);$('#sens').value=cfg.sens;$('#sensV').textContent=cfg.sens.toFixed(1)+'×';$('#inv').checked=cfg.inv;renderCola()}
+function renderCola(){
+  const part=mode=>{const m=cfg[mode],d=DICA[mode],out=[];
+    for(const [id,sym,nome] of ALVOS){const k=m[id]||[];if(!k.length)continue;out.push(`<div><dt class="k">${esc(k.map(keyName).join(' · '))}</dt><dd>${esc(d[id]||nome)} <span class="hint">(${esc(sym)})</span></dd></div>`)}
+    return out.join('')};
+  $('#colaPe').innerHTML='<div><dt class="k">Mouse</dt><dd>Câmera</dd></div>'+part('pe');$('#colaCarro').innerHTML=part('carro');$('#colaTroca').textContent=keyName(cfg.troca)}
+$('#cfgRows').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b)return;capturing={mode:cfgMode,id:b.dataset.id,i:+b.dataset.i};note('');$('#cap').hidden=false});
+$('#trocaBtn').onclick=()=>{capturing={troca:true};note('');$('#cap').hidden=false};
+$('#cap').addEventListener('mousedown',e=>{e.preventDefault();finishCap('Mouse'+e.button)});
+$('#cap').addEventListener('contextmenu',e=>e.preventDefault());
+function finishCap(code){const c=capturing;capturing=null;$('#cap').hidden=true;if(!c||code===undefined)return;
+  if(c.troca){if(!code)return note('A tecla de trocar a pé/carro não pode ficar vazia.');
+    cfg.troca=code;for(const md of ['pe','carro'])for(const k in cfg[md])cfg[md][k]=cfg[md][k].filter(x=>x!==code);
+    note(keyName(code)+' agora troca entre a pé e carro.')}
+  else{const m=cfg[c.mode];
+    if(code&&code===cfg.troca)return note(keyName(code)+' já é a tecla que troca a pé/carro. Escolha outra.');
+    let tirou='';if(code)for(const k in m){if(k!==c.id&&m[k].includes(code)){tirou=k;m[k]=m[k].filter(x=>x!==code)}}
+    const arr=(m[c.id]||[]).slice();if(code){arr[Math.min(c.i,arr.length)]=code}else arr.splice(c.i,1);
+    m[c.id]=[...new Set(arr.filter(Boolean))].slice(0,2);
+    note(code?(keyName(code)+' agora aperta '+SYM[c.id]+(tirou?' (saiu do '+SYM[tirou]+')':'')+'.'+(/^Control/.test(code)?' Cuidado: Ctrl + W fecha a aba do Chrome.':'')):'Tecla apagada.')}
+  saveCfg();renderCfg()}
+$('#tabPe').onclick=()=>{cfgMode='pe';renderCfg()};$('#tabCarro').onclick=()=>{cfgMode='carro';renderCfg()};
+$('#sens').oninput=e=>{cfg.sens=+e.target.value;$('#sensV').textContent=cfg.sens.toFixed(1)+'×';saveCfg()};
+$('#inv').onchange=e=>{cfg.inv=e.target.checked;saveCfg()};
+$('#cfgReset').onclick=()=>{cfg=JSON.parse(JSON.stringify(PADRAO));saveCfg();renderCfg();note('Voltou tudo pro padrão do GTA 6.')};
+$('#cfgClose').onclick=closeCfg;$('#cfgBtn').onclick=openCfg;
+$('#cfgBox').addEventListener('mousedown',e=>{if(e.target===$('#cfgBox'))closeCfg()});
+renderCola();
+
+
+function send(o){if(conn&&conn.open)conn.send(o)}
+
+/* ---------- programinha do notebook (controle virtual) ---------- */
+function helperTxt(t){ultimoHelper=t;if(isHost()&&modoConsole)$('#helper').textContent=t}
+function pintaModo(){const b=$('#modoBtn');b.textContent='🎮 Modo console: '+(modoConsole?'ligado':'desligado');b.className=modoConsole?'on':'';
+  $('#helper').textContent=modoConsole?ultimoHelper:''}
+$('#modoBtn').onclick=()=>{modoConsole=!modoConsole;store.set('salinha-modo-console',modoConsole);if(!modoConsole&&ctrlId){ctrlId=null;releaseAllRemote()}
+  sys(modoConsole?'🎮 Modo console ligado: agora dá pra dar o controle a quem está na sala (precisa do controle virtual rodando neste computador).':'Modo console desligado: a sala só compartilha a tela.');pintaModo();syncAll()};
+/* quem entra: mostra ou esconde os botões de jogar conforme o modo da sala */
+function aplicaModo(mudou){
+  if(myAdmin){$('#helper').textContent='Você é a admin: aceite pedidos'+(hostConsole?' e use “Dar controle” na lista “Na sala”.':' na lista “Na sala”.');return}
+  $('#play').hidden=!hostConsole;$('#cfgBtn').hidden=!hostConsole;$('.cola').hidden=!hostConsole;if(!hostConsole&&playing)stopPlay();
+  gotCtrl(ctrlOn);if(mudou)sys(hostConsole?'🎮 A dona ligou o modo console: quando ela te der o controle, dá pra jogar pelo teclado.':'O modo console foi desligado.')}
+function helperLoop(){
+  const off='Controle virtual: o Iniciar controle.bat ainda não está rodando neste computador.';
+  helperTxt(off);
+  const tick=()=>{if(ws&&ws.readyState<2)return;
+    try{ws=new WebSocket('ws://127.0.0.1:8765');ws.onopen=()=>{helperTxt('🎮 Controle virtual ligado: quem estiver com o controle já mexe no jogo.')};ws.onclose=()=>{helperTxt(off)}}catch(e){}};
+  tick();wsTimer=setInterval(tick,5000)}
+
+/* ---------- comum ---------- */
+function idle(t,p){$('#idle').hidden=false;$('#idleT').textContent=t;$('#idleP').textContent=p||''}
+function msg(who,text,mine){const d=document.createElement('div');d.className='m'+(mine?' me':'');const b=document.createElement('b');b.textContent=who.emo+' @'+who.at;d.append(b,document.createTextNode(text));addEl(d)}
+function sys(t){const d=document.createElement('div');d.className='sys';d.textContent=t;addEl(d)}
+function addEl(d){const m=$('#msgs');m.append(d);m.scrollTop=m.scrollHeight}
+function attachVoice(call,id){call.on('stream',s=>{let a=audios.get(id);if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.append(a);audios.set(id,a)}
+  a.srcObject=s;a.volume=+$('#volVoz').value;a.play().catch(()=>$('#som').classList.add('show'))})}
+function dropAudio(id){const a=audios.get(id);if(!a)return;a.srcObject=null;a.remove();audios.delete(id)}
+function badge(t,hot){const b=$('#badge');b.textContent=t;b.className='badge'+(t?' show':'')+(hot?' play':'')}
+$('#volVoz').oninput=e=>{for(const a of audios.values())a.volume=+e.target.value};
+$('#micBtn').onclick=()=>{if(!micReal)return;const t=mic.getAudioTracks()[0];t.enabled=!t.enabled;$('#micBtn').textContent=t.enabled?'Microfone ligado':'Microfone mudo';$('#micBtn').className=t.enabled?'on':''};
+$('#full').onclick=()=>{const s=$('#stage');(document.fullscreenElement?document.exitFullscreen():s.requestFullscreen()).catch(()=>{})};
+$('#form').addEventListener('submit',e=>{e.preventDefault();const t=$('#txt').value.trim();if(!t)return;
+  if(isHost()){if(!guests.size){sys('Ainda não tem ninguém na sala.');return}bcast({t:'chat',from:{at:prof.at,emo:prof.emo,nome:prof.nome||''},text:t})}
+  else{if(!conn){sys('Você ainda não está na sala.');return}send({t:'chat',text:t})}
+  msg(prof,t,true);$('#txt').value=''});
+$('#txt').addEventListener('focus',()=>{if(playing)stopPlay()});
+/* fechar a aba ou sair da página conta como "Sair": avisa a sala e libera o @ */
+addEventListener('pagehide',()=>{try{if(isHost()){bcast({t:'fechou'});releaseAllRemote()}else send({t:'bye'})}catch(e){}try{peer&&peer.destroy()}catch(e){}});
+$('#sair').onclick=()=>{if(screen)stopScreen(true);stopPlay();releaseAllRemote();try{peer&&peer.destroy()}catch(e){}if(mic)mic.getTracks().forEach(t=>t.stop());if(ws)try{ws.close()}catch(e){}clearInterval(wsTimer);location.reload()};
+
+}
+</script>
+</body>
+</html>
