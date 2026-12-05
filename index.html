@@ -381,6 +381,8 @@ const fbOk=!!(FB&&FB.apiKey&&!/COLE/i.test(FB.apiKey)&&window.firebase);
 let auth=null,db=null,user=null;
 if(fbOk){try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}}catch(e){console.error(e)}}
 
+/* o modo console precisa do SalinhaControle.exe, que só roda no computador */
+const celular=/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
 let prof=null,allowed=[],estacao=false,salaNome='',salaHash='',funcao=store.get('salinha-funcao','entra'),hosting=false;
 let peer=null,mic=null,micReal=false,screen=null,ws=null,wsTimer=null;
 /* dona (computador da sala) */
@@ -502,6 +504,11 @@ const erroRegras='Não consegui reservar o nome. Atualize as regras do Firebase:
 let salaAberta='',vivoT=null;
 const agoraNuvem=()=>{try{return firebase.firestore.FieldValue.serverTimestamp()}catch(e){return Date.now()}};
 function salaViva(d){const v=d&&d.vivo,ms=v&&typeof v.toMillis==='function'?v.toMillis():(typeof v==='number'?v:0);return !!ms&&Date.now()-ms<180000}
+/* uma conta numa sala por vez: quem entrou por último fica; o outro aparelho sai sozinho (e para o microfone) */
+const minhaSessao=Math.random().toString(36).slice(2,12);let sessaoT=null;
+function marcaSessao(){if(!db||!user)return;const uid=user.uid;db.collection('usuarios').doc(uid).set({sessao:{id:minhaSessao,em:Date.now()}},{merge:true}).catch(()=>{});clearInterval(sessaoT);
+  sessaoT=setInterval(async()=>{if(saindo||!user){clearInterval(sessaoT);return}try{const sn=await db.collection('usuarios').doc(uid).get(),x=sn&&sn.exists&&sn.data().sessao;
+    if(x&&x.id&&x.id!==minhaSessao){clearInterval(sessaoT);voltaMenu('Você entrou numa salinha por outro aparelho, então saiu por aqui.')}}catch(e){}},10000)}
 function soltaNome(){clearInterval(vivoT);const id=salaAberta;salaAberta='';if(!id||!db)return Promise.resolve();return db.collection('salas').doc(id).delete().catch(()=>{})}
 async function abrirSalinha(){const er=t=>{$('#aErr').textContent=t};if(peer)return;
   if(!nuvemOk||!db||!user)return er('Espere seus dados carregarem.');
@@ -515,7 +522,7 @@ async function abrirSalinha(){const er=t=>{$('#aErr').textContent=t};if(peer)ret
   catch(e){$('#aOpen').disabled=false;return er(erroRegras)}
   salaHash=senha?await hashSenha(senha):'';
   salaNome=nome;nuvem({salaNome:nome,salaSenha:null});$('#aOpen').disabled=false;
-  hosting=true;salaAberta=id;clearInterval(vivoT);vivoT=setInterval(()=>{if(salaAberta&&db)db.collection('salas').doc(salaAberta).set({vivo:agoraNuvem()},{merge:true}).catch(()=>{})},60000);
+  hosting=true;salaAberta=id;marcaSessao();clearInterval(vivoT);vivoT=setInterval(()=>{if(salaAberta&&db)db.collection('salas').doc(salaAberta).set({vivo:agoraNuvem()},{merge:true}).catch(()=>{})},60000);
   boot($('#aErr'),$('#aOpen'))}
 /* ao digitar o nome, já mostra o campo de senha se a salinha for privada */
 let olhaT=null;
@@ -539,7 +546,7 @@ async function verificar(token){if(!token||!FB)return null;
 /* ---------- conexão ---------- */
 function silent(){try{return new AudioContext().createMediaStreamDestination().stream}catch(e){return new MediaStream()}}
 async function getMic(){
-  try{const s=await navigator.mediaDevices.getUserMedia({audio:audPrefs()});micReal=true;return s}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:audPrefs()});micReal=true;avisaNativo({t:'rota'});return s}
   catch(e){micReal=false;return silent()}}
 async function boot(errEl,btn){
   if(!window.Peer){errEl.textContent='Não consegui carregar a conexão. Confira a internet e abra de novo.';return}
@@ -578,9 +585,9 @@ async function boot(errEl,btn){
     call.close()});
 }
 function enterRoom(){
-  show('sala');const host=isHost();
+  show('sala');avisaNativo({t:'sala',on:true,nome:salaNome||partner.sala||''});const host=isHost();
   pintaSalaId();$('#convite').hidden=false;mostraRede();
-  $('#share').hidden=false;$('#qual').hidden=!host;$('#qualVer').hidden=host;$('#modoBtn').hidden=!host;$('#volG').hidden=host;$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;if(host)pintaModo();
+  $('#share').hidden=false;$('#qual').hidden=!host;$('#qualVer').hidden=host;if(celular)modoConsole=false;$('#modoBtn').hidden=!host||celular;$('#volG').hidden=host;$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;if(host)pintaModo();
   if(host&&estacao){$('#vozBox').hidden=true;$('#volV').hidden=true;sys('Modo estação: este computador só transmite. Entre pelo celular escrevendo “'+salaNome+'” pra assistir e conversar.')}
   else{$('#vozBox').hidden=false;$('#volV').hidden=false;pintaMic();if(mic&&micReal)analisa('eu',mic);if(!micReal)sys('O microfone não foi liberado. Clique na engrenagem ⚙️ do lado do microfone pra liberar, ou converse pelo chat.')}
 }
@@ -598,10 +605,10 @@ function hostReady(){
         const emo=okEmo(d.emo);
         for(const [pid,p] of pends)if(p.at===at&&pid!==c.peer){pends.delete(pid);try{p.conn.close()}catch(e){}}
         const velho=[...guests.values()].find(x=>x.at===at);
-        if(velho){const tinha=ctrlId===velho.id;tirar(velho);pends.set(c.peer,{conn:c,at,emo});accept(c.peer,velho.admin||at===prof.at,true);
+        if(velho){const tinha=ctrlId===velho.id;tirar(velho,true);pends.set(c.peer,{conn:c,at,emo});accept(c.peer,velho.admin||at===prof.at,true);
           if(tinha){ctrlId=c.peer;syncAll()}return}
         if(guests.size>=4)return refuse(c,'A sala está cheia.');
-        if(at===prof.at){pends.set(c.peer,{conn:c,at,emo});accept(c.peer,true);return}
+        if(at===prof.at){if(!estacao)return refuse(c,'Você já está nessa salinha como dona em outro aparelho. Saia dela por lá primeiro.');pends.set(c.peer,{conn:c,at,emo});accept(c.peer,true);return}
         if(salaHash){const ok=d.senha&&await hashSenha(String(d.senha).slice(0,40))===salaHash;if(!c.open)return;
           if(!ok)return refuse(c,d.senha?'Senha errada.':'Essa salinha tem senha.',{senha:true});pends.set(c.peer,{conn:c,at,emo});accept(c.peer,false,aceitos.has(at));return}
         if(aceitos.has(at)){pends.set(c.peer,{conn:c,at,emo});accept(c.peer,false,true);return}
@@ -613,7 +620,7 @@ function hostReady(){
   setInterval(()=>{const agora=Date.now();for(const g of [...guests.values()]){if(agora-g.visto>16000)gone(g.id,true);else sendTo(g,{t:'ping'})}},5000);
 }
 /* tira a conexão antiga (fantasma) sem anunciar no chat */
-function tirar(g){guests.delete(g.id);semRelay(g);soltaTela(g);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(g.id);try{g.conn.close()}catch(e){}if(ctrlId===g.id){ctrlId=null;releaseAllRemote()}}
+function tirar(g,outro){guests.delete(g.id);if(outro){const c=g.conn;try{c.send({t:'kick',why:'outro'})}catch(e){}g.conn={close(){setTimeout(()=>{try{c.close()}catch(e){}},400)}}}semRelay(g);soltaTela(g);try{g.scr&&g.scr.close()}catch(e){}try{g.voice&&g.voice.close()}catch(e){}dropAudio(g.id);try{g.conn.close()}catch(e){}if(ctrlId===g.id){ctrlId=null;releaseAllRemote()}}
 function refuse(c,why,extra){try{c.send(Object.assign({t:'denied',why},extra||{}))}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},400)}
 function accept(id,admin,voltou){const p=pends.get(id);if(!p)return;pends.delete(id);
   const g={id,conn:p.conn,at:p.at,emo:p.emo,nome:p.nome||'',admin:!!admin,scr:null,voice:null,visto:Date.now()};guests.set(id,g);if(!g.admin)aceitos.add(g.at);
@@ -673,7 +680,10 @@ function modoJanelinha(on){document.body.classList.toggle('pip',!!on&&!screen)}
    O app captura a tela e o som e manda pra cá: quadros em JPEG e som em PCM.
    Aqui eles viram um MediaStream comum, que a sala transmite do mesmo jeito que a tela do PC. */
 let telaNativaAtiva=false;
-if(window.salinhaNativo&&!window.salinhaNativo.onmessage)window.salinhaNativo.onmessage=e=>{if(typeof e.data!=='string')return;try{const m=JSON.parse(e.data);if(m.t==='pip')modoJanelinha(m.on)}catch(x){}};
+/* recados do app que valem a qualquer hora: janelinha e "Sair da sala" pela notificação */
+function nativoComum(m){if(m.t==='pip')modoJanelinha(m.on);else if(m.t==='sair'&&peer)$('#sair').click()}
+function avisaNativo(o){if(window.salinhaNativo)try{window.salinhaNativo.postMessage(JSON.stringify(o))}catch(e){}}
+if(window.salinhaNativo&&!window.salinhaNativo.onmessage)window.salinhaNativo.onmessage=e=>{if(typeof e.data!=='string')return;try{nativoComum(JSON.parse(e.data))}catch(x){}};
 /* ---------- compartilhar a tela: qualquer pessoa, uma por vez (a dona decide de quem é a vez) ---------- */
 let telaDe='',pedeTelaR=null;const meusEnvios=new Map();
 function quemCompartilha(){if(isHost())return telaDe;const p=people.find(x=>x.tela);return p?p.id:''}
@@ -714,7 +724,7 @@ function telaDoCelular(hq){return new Promise((ok,falha)=>{
         if(m.t==='pronto'&&!resolvido){resolvido=true;telaNativaAtiva=true;ok(monta(m.w,m.h));setTimeout(pintaPip,0)}
         else if((m.t==='negado'||m.t==='erro')&&!resolvido){resolvido=true;falha(new Error(m.t==='negado'?'Compartilhamento cancelado.':(m.m||'Não deu pra compartilhar a tela.')))}
         else if(m.t==='parou'){if(telaNativaAtiva){telaNativaAtiva=false;if(screen)stopScreen();setTimeout(pintaPip,0)}}
-        else if(m.t==='pip')modoJanelinha(m.on)
+        else if(m.t==='pip'||m.t==='sair')nativoComum(m)
         else if(m.t==='semSom')sys('O som do celular não vai junto (o Android ou o app não deixou). A tela e a sua voz continuam normais.');
         return}}
     if(!resolvido||!telaNativaAtiva)return;const u=new Uint8Array(d);if(u[0]===1)quadro(u);else if(u[0]===2)som(u)};
@@ -784,19 +794,19 @@ function knock(errEl,btn){
   c.on('data',d=>{
     if(!d||!d.t)return;resposta=true;clearTimeout(demora);
     if(d.t==='wait'){status('Esperando @'+partner.at+' aceitar','wait');idle('Pedido enviado 💌','Esperando @'+partner.at+' aceitar você na sala.')}
-    else if(d.t==='welcome'){conn=c;hostVisto=Date.now();myAdmin=!!d.admin;partner={at:clean(d.at)||partner.at,emo:okEmo(d.emo),nome:cleanNome(d.nome),sala:cleanNome(d.sala)||partner.sala,trancada:!!d.trancada};pintaSalaId();
+    else if(d.t==='welcome'){conn=c;hostVisto=Date.now();myAdmin=!!d.admin;if(!(myAdmin&&clean(d.at)===prof.at))marcaSessao();partner={at:clean(d.at)||partner.at,emo:okEmo(d.emo),nome:cleanNome(d.nome),sala:cleanNome(d.sala)||partner.sala,trancada:!!d.trancada};pintaSalaId();
       status('Na sala de '+partner.emo+' @'+partner.at,'ok');sys(myAdmin?'Você entrou na sua sala como admin 👑':'Você entrou na sala de @'+partner.at+' 💕');
       if(myAdmin){$('#play').hidden=true;$('#cfgBtn').hidden=true;$('.cola').hidden=true;aplicaModo(false)}else gotCtrl(false);
       send({t:'qual',v:$('#qualVer').value});send({t:'mudo',v:!micReal||micMudo});querJogar=false;pintaQuer();
       if(!$('#vid').srcObject)idle('Você está na sala!','Esperando a tela aparecer.')}
     else if(d.t==='denied'&&d.senha){try{sessionStorage.setItem('salinha-erro',JSON.stringify({sala:partner.sala,msg:String(d.why||'').slice(0,80)}))}catch(e){}$('#sair').click()}
     else if(d.t==='denied'){voltaMenu(String(d.why||'Pedido recusado.').slice(0,120))}
-    else if(d.t==='kick'){kicked=true;sys('Você foi tirado da sala.')}
+    else if(d.t==='kick'){kicked=d.why==='outro'?'outro':true;if(kicked===true)sys('Você foi tirado da sala.')}
     else if(c===conn)handle(d)});
   c._fechar=motivo=>{stopPlay();gotCtrl(false);
     for(const [id,v] of vcalls){try{v.close()}catch(e){}dropAudio(id)}vcalls.clear();relayed.clear();try{upCall&&upCall.close()}catch(e){}upCall=null;dropAudio(target);
     people=[];renderPeople([]);reqs=[];renderReq();screenOff();
-    if(kicked)voltaMenu('Você foi tirado da salinha “'+partner.sala+'”.');else if(motivo==='caiu')voltaMenu('A conexão com a salinha “'+partner.sala+'” caiu. Tente entrar de novo.',partner.sala);else voltaMenu('A salinha “'+partner.sala+'” fechou.',partner.sala)};
+    if(kicked==='outro')voltaMenu('Você entrou nessa salinha por outro aparelho, então saiu por aqui.');else if(kicked)voltaMenu('Você foi tirado da salinha “'+partner.sala+'”.');else if(motivo==='caiu')voltaMenu('A conexão com a salinha “'+partner.sala+'” caiu. Tente entrar de novo.',partner.sala);else voltaMenu('A salinha “'+partner.sala+'” fechou.',partner.sala)};
   c.on('close',()=>{if(c!==conn)return;conn=null;c._fechar()});
 }
 let hostVisto=0;
@@ -842,7 +852,7 @@ async function trocaMic(){if(!peer||(isHost()&&estacao))return;let novo;
   const velho=mic&&mic.getAudioTracks()[0],t=novo.getAudioTracks()[0];t.enabled=!micMudo;
   const conns=peer.connections||{};for(const k in conns)for(const c of conns[k]){const pc=c.peerConnection;if(c.type!=='media'||!pc)continue;
     for(const sd of pc.getSenders())if(sd.track&&sd.track===velho)sd.replaceTrack(t).catch(()=>{})}
-  if(mic)mic.getTracks().forEach(x=>x.stop());mic=novo;const era=micReal;micReal=true;pintaMic();analisa('eu',mic);medidor();listaAud();
+  if(mic)mic.getTracks().forEach(x=>x.stop());mic=novo;avisaNativo({t:'rota'});const era=micReal;micReal=true;pintaMic();analisa('eu',mic);medidor();listaAud();
   if(!era){toast('Microfone liberado!');sys('🎙️ Microfone liberado.')}}
 async function listaAud(){if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;let ds=[];try{ds=await navigator.mediaDevices.enumerateDevices()}catch(e){}
   const nome=(d,i,tipo)=>d.label||(tipo+' '+(i+1)),usado=mic&&mic.getAudioTracks()[0]&&mic.getAudioTracks()[0].getSettings().deviceId;
@@ -951,10 +961,14 @@ function vigia(v,p){let feito=false;const falhou=()=>{if(feito||relayed.has(p.id
   v.on('close',()=>{feito=true;clearTimeout(t)});const pc=v.peerConnection;if(pc)pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed')falhou()})}
 function gotCtrl(on){ctrlOn=on;if(on)querJogar=false;pintaQuer();$('#touchBtn').hidden=!on||!toque;if(!on)tpadLiga(false);$('#play').disabled=!on;if(!on){stopPlay();padNeutro()}baixoAtraso();medeLat();
   $('#helper').textContent=!hostConsole?'':on?(gpAtivo()?'🎮 O controle é seu! Pode jogar com o seu controle ('+gpNome()+').':'🎮 O controle é seu! Ligue um controle no seu PC e já pode jogar, ou clique em “Modo jogar” pra usar teclado e mouse (Esc sai).'):'Quando @'+partner.at+' te der o controle, você joga com o seu controle ou com teclado e mouse.'}
-function showRemote(s,de){const el=$('#vid');el.srcObject=s;el.dataset.on='1';setTimeout(pintaPip,300);saida(el);el.muted=isHost()&&estacao;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo: tela de @'+(de||partner.at));
-  el.play().catch(()=>$('#som').classList.add('show'));sys('A tela apareceu!')}
+function showRemote(s,de){const el=$('#vid');if(el.srcObject!==s)el.srcObject=s;el.dataset.on='1';setTimeout(pintaPip,300);saida(el);el.muted=isHost()&&estacao;el.volume=+$('#volJogo').value;$('#idle').hidden=true;badge('Ao vivo: tela de @'+(de||partner.at));
+  el.play().catch(somTravado);sys('A tela apareceu!')}
 function screenOff(){if(screen)return;$('#vid').srcObject=null;delete $('#vid').dataset.on;setTimeout(pintaPip,0);if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});badge('');if(!isHost())stopPlay();if(conn||isHost())idle('Tela pausada','A tela vai aparecer aqui quando alguém compartilhar.')}
-$('#somBtn').onclick=()=>{$('#vid').play().catch(()=>{});for(const a of audios.values())a.play().catch(()=>{});$('#som').classList.remove('show')};
+/* o aviso "Ativar o som" só aparece quando o navegador bloqueou mesmo (não quando o vídeo só trocou de fonte) */
+function somTravado(e){if(!e||e.name!=='NotAllowedError')return;$('#som').classList.add('show')}
+$('#somBtn').onclick=()=>{$('#som').classList.remove('show');const v=$('#vid');
+  if(v.srcObject)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});toast('O navegador não deixou tocar o som da tela. Toque no vídeo pra tentar de novo.')});
+  for(const a of audios.values())a.play().catch(()=>{})};
 $('#volJogo').oninput=e=>{$('#vid').volume=+e.target.value};
 /* celulares só deixam tocar som depois de um toque: qualquer toque na tela destrava a voz e o jogo */
 document.addEventListener('pointerdown',()=>{const v=$('#vid');if(v.srcObject&&v.paused)v.play().catch(()=>{});for(const x of audios.values())if(x.paused)x.play().catch(()=>{});if(![...audios.values()].some(x=>x.paused))$('#som').classList.remove('show')},true);
@@ -1157,7 +1171,7 @@ function msg(who,text,mine){if(!mine)novaMsg();const d=document.createElement('d
 function sys(t){const d=document.createElement('div');d.className='sys';d.textContent=t;addEl(d)}
 function addEl(d){const m=$('#msgs');m.append(d);m.scrollTop=m.scrollHeight}
 function attachVoice(call,id){call.on('stream',s=>{let a=audios.get(id);if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.append(a);audios.set(id,a)}
-  a.srcObject=s;saida(a);aplicaVol();analisa(id,s);a.play().catch(()=>$('#som').classList.add('show'))})}
+  a.srcObject=s;saida(a);aplicaVol();analisa(id,s);a.play().catch(somTravado)})}
 function dropAudio(id){paraAnalise(id);const a=audios.get(id);if(!a)return;a.srcObject=null;a.remove();audios.delete(id)}
 function badge(t,hot){const b=$('#badge');b.textContent=t;b.className='badge'+(t?' show':'')+(hot?' play':'')}
 $('#volVoz').oninput=e=>{aplicaVol();$('#audVol').value=e.target.value};
@@ -1171,7 +1185,15 @@ $('#form').addEventListener('submit',e=>{e.preventDefault();const t=$('#txt').va
 $('#txt').addEventListener('focus',()=>{if(playing)stopPlay()});
 /* fechar a aba ou sair da página conta como "Sair": avisa a sala e libera o @ */
 addEventListener('pagehide',()=>{try{if(isHost()){bcast({t:'fechou'});releaseAllRemote();soltaNome()}else send({t:'bye'})}catch(e){}try{peer&&peer.destroy()}catch(e){}});
-$('#sair').onclick=async()=>{saindo=true;if(isHost()&&salaAberta){try{await Promise.race([soltaNome(),new Promise(r=>setTimeout(r,1500))])}catch(e){}}if(screen)stopScreen(true);stopPlay();releaseAllRemote();try{peer&&peer.destroy()}catch(e){}if(mic)mic.getTracks().forEach(t=>t.stop());if(ws)try{ws.close()}catch(e){}clearInterval(wsTimer);location.reload()};
+$('#sair').onclick=async()=>{if($('#sair').dataset.saindo)return;$('#sair').dataset.saindo='1';saindo=true;$('#sair').textContent='Saindo…';
+  /* nada aqui pode impedir de sair: cada passo tem a sua proteção e a página recarrega de qualquer jeito */
+  const recarrega=()=>{try{location.reload()}catch(e){location.href=location.pathname}};setTimeout(()=>{location.href=location.pathname},2500);
+  const tenta=f=>{try{f()}catch(e){}};
+  tenta(()=>{if(isHost())bcast({t:'fechou'});else send({t:'bye'})});
+  if(isHost()&&salaAberta){try{await Promise.race([soltaNome(),new Promise(r=>setTimeout(r,1500))])}catch(e){}}
+  tenta(()=>{if(screen||telaNativaAtiva)stopScreen(true)});tenta(stopPlay);tenta(releaseAllRemote);tenta(()=>peer&&peer.destroy());
+  tenta(()=>{if(mic)mic.getTracks().forEach(t=>t.stop())});tenta(()=>{for(const a of audios.values()){a.srcObject=null}});tenta(()=>{if(ws)ws.close()});clearInterval(wsTimer);clearInterval(sessaoT);
+  avisaNativo({t:'sala',on:false});recarrega()};
 
 }
 </script>
