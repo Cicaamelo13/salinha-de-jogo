@@ -5,6 +5,9 @@ import android.app.PictureInPictureParams;
 import android.content.res.Configuration;
 import android.util.Rational;
 import android.media.projection.MediaProjectionManager;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
@@ -57,6 +60,9 @@ public class MainActivity extends Activity {
     private int videoW = 16, videoH = 9;
 
     private WebView web;
+    private boolean emSala;
+    private AudioManager audio;
+    private AudioDeviceCallback ouvidoFones;
     private FrameLayout raiz;
     private PermissionRequest pedidoPendente;
     private View telaCheia;
@@ -97,6 +103,12 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView v, String url, android.graphics.Bitmap icone) {
+                // página recarregou (Sair): a ligação acabou
+                sairDaSala();
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri destino = req.getUrl();
@@ -173,6 +185,10 @@ public class MainActivity extends Activity {
                     ponte = resposta;
                     tratarPedido(mensagem.getData());
                 });
+        SalaService.ouvinte = () -> principal.post(() -> {
+            if (ponte != null) ponte.postMessage("{\"t\":\"sair\"}");
+            else sairDaSala();
+        });
         TelaService.ouvinte = new TelaService.Ouvinte() {
             @Override
             public void quadro(byte[] jpeg) {
@@ -228,6 +244,17 @@ public class MainActivity extends Activity {
                     faltam.add(Manifest.permission.POST_NOTIFICATIONS);
                 if (faltam.isEmpty()) pedirCaptura();
                 else requestPermissions(faltam.toArray(new String[0]), PEDIDO_TELA_PERMISSOES);
+            } else if ("sala".equals(t)) {
+                if (m.optBoolean("on")) {
+                    emSala = true;
+                    SalaService.ligar(this, m.optString("nome"));
+                    vigiarFones();
+                    rotaFoneLogo();
+                } else {
+                    sairDaSala();
+                }
+            } else if ("rota".equals(t)) {
+                rotaFoneLogo();
             } else if ("parar".equals(t)) {
                 TelaService.parar();
             } else if ("video".equals(t)) {
@@ -242,6 +269,93 @@ public class MainActivity extends Activity {
             }
         } catch (Exception e) {
             // mensagem estranha: ignora
+        }
+    }
+
+    /* ---------- som no fone ----------
+       Quando a página pega o microfone de novo (ex.: ligar ou desligar "Reduzir barulho"),
+       o Android às vezes joga o som pro alto-falante. Aqui o som volta pro fone, se tiver um. */
+    private void sairDaSala() {
+        emSala = false;
+        SalaService.desligar(this);
+        if (audio != null && ouvidoFones != null) {
+            try {
+                audio.unregisterAudioDeviceCallback(ouvidoFones);
+            } catch (Exception ignorado) {
+            }
+        }
+        ouvidoFones = null;
+        if (audio != null && Build.VERSION.SDK_INT >= 31) {
+            try {
+                audio.clearCommunicationDevice();
+            } catch (Exception ignorado) {
+            }
+        }
+    }
+
+    private void vigiarFones() {
+        if (audio == null) audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (audio == null || ouvidoFones != null) return;
+        ouvidoFones = new AudioDeviceCallback() {
+            @Override
+            public void onAudioDevicesAdded(AudioDeviceInfo[] novos) {
+                rotaFoneLogo();
+            }
+
+            @Override
+            public void onAudioDevicesRemoved(AudioDeviceInfo[] saiu) {
+                rotaFoneLogo();
+            }
+        };
+        audio.registerAudioDeviceCallback(ouvidoFones, principal);
+    }
+
+    private void rotaFoneLogo() {
+        // o navegador ajusta o som logo depois de pegar o microfone; então confere algumas vezes
+        principal.postDelayed(this::rotaFone, 300);
+        principal.postDelayed(this::rotaFone, 1200);
+        principal.postDelayed(this::rotaFone, 3000);
+    }
+
+    private static int prioridadeFone(int tipo) {
+        if (tipo == AudioDeviceInfo.TYPE_WIRED_HEADSET || tipo == AudioDeviceInfo.TYPE_USB_HEADSET) return 5;
+        if (tipo == AudioDeviceInfo.TYPE_WIRED_HEADPHONES) return 4;
+        if (Build.VERSION.SDK_INT >= 31 && tipo == AudioDeviceInfo.TYPE_BLE_HEADSET) return 3;
+        if (tipo == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) return 2;
+        if (tipo == AudioDeviceInfo.TYPE_USB_DEVICE) return 1;
+        return 0;
+    }
+
+    private void rotaFone() {
+        if (!emSala) return;
+        if (audio == null) audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (audio == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 31) {
+                AudioDeviceInfo melhor = null;
+                for (AudioDeviceInfo d : audio.getAvailableCommunicationDevices()) {
+                    if (prioridadeFone(d.getType()) > (melhor == null ? 0 : prioridadeFone(melhor.getType()))) melhor = d;
+                }
+                if (melhor == null) return;
+                AudioDeviceInfo atual = audio.getCommunicationDevice();
+                if (atual == null || atual.getId() != melhor.getId()) audio.setCommunicationDevice(melhor);
+            } else {
+                boolean temFone = false, temBt = false;
+                for (AudioDeviceInfo d : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                    int p = prioridadeFone(d.getType());
+                    if (p >= 4) temFone = true;
+                    else if (p >= 2) temBt = true;
+                }
+                if (temFone) {
+                    audio.setSpeakerphoneOn(false);
+                } else if (temBt) {
+                    audio.setSpeakerphoneOn(false);
+                    audio.startBluetoothSco();
+                    audio.setBluetoothScoOn(true);
+                }
+            }
+        } catch (Exception ignorado) {
+            // aparelho não deixou trocar: segue como está
         }
     }
 
@@ -372,6 +486,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        sairDaSala();
+        SalaService.ouvinte = null;
         TelaService.ouvinte = null;
         TelaService.parar();
         if (web != null) {
