@@ -28,6 +28,7 @@ button:disabled{opacity:.45;cursor:default}
 input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0c0e22;color:var(--ink);font-size:16px}
 label,.lbl{display:block;font-weight:800;margin:18px 0 8px}
 .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+a.botao{display:block;text-align:center;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font-weight:700;text-decoration:none;margin:4px 0 12px}
 a.baixarWin{display:block;text-align:center;margin:0 0 12px;color:var(--mute);font-weight:700;font-size:14px}a.baixarWin[hidden]{display:none}
 .codigo{font-family:ui-monospace,Consolas,monospace;font-size:clamp(17px,5.2vw,24px);font-weight:800;letter-spacing:1px;white-space:nowrap;text-align:center;background:#0c0e22;border:1px dashed var(--hot);border-radius:14px;padding:16px 8px;margin:14px 0;color:var(--ink);user-select:all}.codIn{font-family:ui-monospace,Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
 button.link{background:none;border:0;min-height:0;padding:8px 0 0;color:var(--mute);font-weight:700;text-decoration:underline;cursor:pointer}
@@ -305,6 +306,16 @@ select{font:inherit;font-weight:700;min-height:44px;border-radius:14px;backgroun
     <p class="codigo" id="cdCod"></p>
     <button type="button" class="wide" id="cdCopia">Copiar o código</button>
     <button type="button" class="hot wide" id="cdOk" style="margin-top:10px">Já guardei</button>
+  </div>
+</div>
+<div class="modal" id="consBox" hidden role="dialog" aria-modal="true" aria-labelledby="csT">
+  <div class="sheet" style="width:min(460px,100%)">
+    <div class="shead"><h2 id="csT">🎮 Modo console</h2><button type="button" id="csNao">Agora não</button></div>
+    <p class="hint">Pra dar o controle do jogo a quem está na sala, este computador precisa do <b>controle virtual</b>. Ele vem junto com a Salinha para Windows.</p>
+    <a class="botao wide" id="csBaixa" target="_blank" rel="noopener">💻 Baixar a Salinha para Windows</a>
+    <p class="hint" id="csDica">Já instalou? Abra a Salinha pelo atalho (o controle abre junto) e clique em “Tentar de novo”. Se o navegador perguntar se o site pode acessar apps deste computador, clique em <b>Permitir</b>.</p>
+    <p class="hint" id="csBloq" hidden>🔒 O navegador bloqueou o acesso ao controle. Clique no ícone à esquerda do endereço do site → Configurações do site → “Aplicativos e serviços neste dispositivo” (ou “Rede local”) → Permitir. Depois clique em “Tentar de novo”.</p>
+    <button type="button" class="hot wide" id="csDe">Tentar de novo</button>
   </div>
 </div>
 <div class="modal" id="esBox" hidden role="dialog" aria-modal="true" aria-labelledby="esT">
@@ -615,7 +626,7 @@ function hostReady(){
         pends.set(c.peer,{conn:c,at,emo});c.send({t:'wait'});syncReqs()})});
     c.on('close',()=>{const p=pends.get(c.peer);if(p&&p.conn===c){pends.delete(c.peer);syncReqs()}const g=guests.get(c.peer);if(g&&g.conn===c)gone(c.peer)});
   });
-  helperLoop();syncAll();
+  if(modoConsole)helperLoop();syncAll();
   /* a cada 5 s a sala chama todo mundo; quem não responde por 16 s saiu sem avisar */
   setInterval(()=>{const agora=Date.now();for(const g of [...guests.values()]){if(agora-g.visto>16000)gone(g.id,true);else sendTo(g,{t:'ping'})}},5000);
 }
@@ -1151,19 +1162,33 @@ function send(o){if(conn&&conn.open)conn.send(o)}
 function helperTxt(t){ultimoHelper=t;if(isHost()&&modoConsole)$('#helper').textContent=t}
 function pintaModo(){const b=$('#modoBtn');b.textContent='🎮 Modo console: '+(modoConsole?'ligado':'desligado');b.className=modoConsole?'on':'';
   $('#helper').textContent=modoConsole?ultimoHelper:''}
-$('#modoBtn').onclick=()=>{modoConsole=!modoConsole;store.set('salinha-modo-console',modoConsole);if(!modoConsole&&ctrlId){ctrlId=null;releaseAllRemote()}
-  sys(modoConsole?'🎮 Modo console ligado: agora dá pra dar o controle a quem está na sala (precisa do controle virtual aberto neste computador).':'Modo console desligado: a sala só compartilha a tela.');pintaModo();syncAll()};
+function mudaModo(on){modoConsole=on;store.set('salinha-modo-console',on);if(!on){paraHelper();if(ctrlId){ctrlId=null;releaseAllRemote()}}
+  sys(on?'🎮 Modo console ligado: agora dá pra dar o controle a quem está na sala.':'Modo console desligado: a sala só compartilha a tela.');pintaModo();syncAll()}
+/* ligar o modo console só vale com o controle virtual aberto; se não achar, explica e mostra onde baixar */
+async function procuraControle(){const b=$('#modoBtn');b.disabled=true;b.textContent='🎮 Procurando o controle…';helperLoop();
+  for(let i=0;i<14&&!(ws&&ws.readyState===1);i++)await new Promise(r=>setTimeout(r,250));
+  b.disabled=false;if(ws&&ws.readyState===1){$('#consBox').hidden=true;mudaModo(true);return}
+  paraHelper();pintaModo();const bloq=await permLocal()==='denied';$('#csBloq').hidden=!bloq;$('#csDica').hidden=bloq;$('#consBox').hidden=false}
+$('#modoBtn').onclick=()=>{if(modoConsole)mudaModo(false);else procuraControle()};
+$('#csDe').onclick=()=>procuraControle();$('#csNao').onclick=()=>{$('#consBox').hidden=true};
+$('#consBox').addEventListener('mousedown',e=>{if(e.target===$('#consBox'))$('#consBox').hidden=true});
+(()=>{const m=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i),repo=location.pathname.split('/').filter(Boolean)[0];
+  $('#csBaixa').href=m&&repo?'https://github.com/'+m[1]+'/'+repo+'/releases/download/windows/SalinhaInstalador.exe':'https://github.com/Cicaamelo13/salinha-de-jogo/releases/download/windows/SalinhaInstalador.exe'})();
 /* quem entra: mostra ou esconde os botões de jogar conforme o modo da sala */
 function aplicaModo(mudou){
   if(myAdmin){$('#helper').textContent='Você é a admin: aceite pedidos'+(hostConsole?' e use “Dar controle” na lista “Na sala”.':' na lista “Na sala”.');return}
   $('#play').hidden=!hostConsole;$('#cfgBtn').hidden=!hostConsole;$('.cola').hidden=!hostConsole;if(!hostConsole&&playing)stopPlay();
   gotCtrl(ctrlOn);if(mudou)sys(hostConsole?'🎮 A dona ligou o modo console: quando ela te der o controle, dá pra jogar com um controle ou com teclado e mouse. Se quiser jogar, clique em “✋ Quero jogar”.':'O modo console foi desligado.')}
-function helperLoop(){
-  const off='Controle virtual: o SalinhaControle.exe ainda não está aberto neste computador.';
+/* o Chrome (147+) pede licença pro site falar com programas deste computador; sem ela, o controle virtual não conecta */
+async function permLocal(){if(!navigator.permissions)return '';for(const n of ['loopback-network','local-network-access','local-network']){try{return (await navigator.permissions.query({name:n})).state}catch(e){}}return ''}
+function paraHelper(){clearInterval(wsTimer);wsTimer=null;if(ws)try{ws.onclose=null;ws.close()}catch(e){}ws=null}
+function helperLoop(){if(wsTimer)return;
+  const off='Controle virtual: abra o SalinhaControle neste computador (ele vem com o instalador do Windows). Se o navegador perguntar se o site pode acessar apps deste computador, clique em Permitir.';
+  const bloq='🔒 O navegador bloqueou o controle virtual. Clique no ícone à esquerda do endereço do site → Configurações do site → “Aplicativos e serviços neste dispositivo” (ou “Rede local”) → Permitir. Depois recarregue a página.';
   helperTxt(off);
   const tick=()=>{if(ws&&ws.readyState<2)return;
-    try{ws=new WebSocket('ws://127.0.0.1:8765');ws.onopen=()=>{helperTxt('🎮 Controle virtual ligado: quem estiver com o controle já mexe no jogo.')};ws.onclose=()=>{helperTxt(off)}}catch(e){}};
-  tick();wsTimer=setInterval(tick,5000)}
+    try{const w=new WebSocket('ws://127.0.0.1:8765');ws=w;w.onopen=()=>{helperTxt('🎮 Controle virtual ligado: quem estiver com o controle já mexe no jogo.')};w.onclose=()=>{if(ws===w)permLocal().then(x=>helperTxt(x==='denied'?bloq:off))}}catch(e){}};
+  wsTimer=setInterval(tick,5000);tick()}
 
 /* ---------- comum ---------- */
 function idle(t,p){$('#idle').hidden=false;$('#idleT').textContent=t;$('#idleP').textContent=p||''}
