@@ -175,6 +175,10 @@ O GitHub Actions monta sozinho o instalador do Windows e o app de Android, com o
 
 </details>
 
+## Testes
+
+A pasta [`testes/`](testes/) tem testes automáticos com várias pessoas numa sala e um script pra testar no celular Android pelo cabo. Veja o [passo a passo](testes/README.md).
+
 ## Feito com
 
 HTML, CSS e JavaScript puros · [PeerJS](https://peerjs.com) e WebRTC · [Firebase](https://firebase.google.com) · [vgamepad](https://github.com/yannbouteiller/vgamepad) e [ViGEmBus](https://github.com/nefarius/ViGEmBus) · [Inno Setup](https://jrsoftware.org/isinfo.php)
