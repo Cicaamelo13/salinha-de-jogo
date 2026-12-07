@@ -390,7 +390,10 @@ const DOM='@salinha-de-jogo.app';
 const FB=window.SALINHA_FIREBASE||null;
 const fbOk=!!(FB&&FB.apiKey&&!/COLE/i.test(FB.apiKey)&&window.firebase);
 let auth=null,db=null,user=null;
-if(fbOk){try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}}catch(e){console.error(e)}}
+/* testes automáticos (pasta testes/): só valem no próprio computador, nunca no site publicado */
+const TESTE=window.SALINHA_TESTE&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?window.SALINHA_TESTE:null;
+if(fbOk){try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
+  if(TESTE){auth.useEmulator(TESTE.auth);db.useEmulator(TESTE.firestore.host,TESTE.firestore.port)}}catch(e){console.error(e)}}
 
 /* o modo console precisa do SalinhaControle.exe, que só roda no computador */
 const celular=/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
@@ -550,7 +553,7 @@ async function entrarSalinha(){const er=t=>{$('#gErr').textContent=t};if(peer)re
 
 /* ---------- conferir a conta de quem entra ---------- */
 async function verificar(token){if(!token||!FB)return null;
-  try{const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(FB.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:String(token)})});
+  try{const r=await fetch((TESTE?TESTE.auth+'/':'https://')+'identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(FB.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:String(token)})});
     if(!r.ok)return null;const j=await r.json(),em=String((j&&j.users&&j.users[0]&&j.users[0].email)||'').toLowerCase();
     return em.endsWith(DOM)?clean(em.slice(0,-DOM.length))||null:null}catch(e){return null}}
 
@@ -566,7 +569,7 @@ async function boot(errEl,btn){
   if(host&&estacao){try{const t=await navigator.mediaDevices.getUserMedia({audio:true});t.getTracks().forEach(x=>x.stop())}catch(e){}mic=silent()}else mic=await getMic();
   minhaRede().then(r=>{rede=r;mostraRede()});
   const ice=await getIce();
-  peer=new Peer(host?PFX+'sala-'+slug(salaNome):PFX+prof.at+'-'+Math.random().toString(36).slice(2,8),{debug:1,config:ice});
+  peer=new Peer(host?PFX+'sala-'+slug(salaNome):PFX+prof.at+'-'+Math.random().toString(36).slice(2,8),Object.assign({debug:1,config:ice},TESTE&&TESTE.peer));
   peer.on('open',()=>{boot.tent=0;if(host){enterRoom();hostReady()}else knock(errEl,btn)});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>{
